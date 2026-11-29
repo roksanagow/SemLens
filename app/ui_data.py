@@ -14,8 +14,10 @@ import streamlit as st
 import torch
 from semlens.timeline import time_from_corpus_name
 from semlens.words import MAX_WORDS,default_word,entry_counts,word_names
-from semlens.data_loading import (TargetWordData,normalise_forms,corpus_sentences,select_usages,load_from_csv,load_precomputed_embeddings,table_columns,times_from_corpus_names,
+from semlens.data_loading import (TargetWordData,normalise_forms,corpus_sentences,select_usages,load_from_csv,times_from_corpus_names,
                                   validate_corpus_names,validate_embeddings,decode_text,count_words)
+from semlens.corpus_files import load_corpus_inputs,table_delimiter,TABLE_FILE_TYPES
+from app.corpus_uploads import UPLOAD_SOURCE,corpus_uploads
 from semlens.utils import keyword_in_context,usage_search_pattern
 from semlens.embeddings import embed_usages,embedded_usages_from_precomputed
 from semlens.corpus_store import (CorpusCache,list_corpus_caches,estimate_storage,create_corpus_cache,format_bytes)
@@ -390,7 +392,7 @@ def _load_snapshot(snapshot, *, analysis_path=None, analysis_name=None):
     restore_annotations(snapshot['annotations'],snapshot['sense_classes'],snapshot.get('annotation_options'))
     st.session_state.pop('_corpus_stats',None)
     # Which input these source texts came from, so they are offered again only there.
-    st.session_state['_source_kind']=(('Paste sentences' if st.session_state.source_lines else 'Upload raw corpora (.txt)')
+    st.session_state['_source_kind']=(('Paste sentences' if st.session_state.source_lines else UPLOAD_SOURCE)
                                       if snapshot['source_texts'] else None)
     if analysis_path is not None:
         st.session_state['_active_analysis_path']=str(analysis_path)
@@ -472,22 +474,118 @@ def _saved_file_controls(word_only):
             st.button('Delete saved file…',on_click=_request_file_deletion,args=(choice,))
 
 
+def _upload_time_options(inputs):
+    options={}
+    for i,item in enumerate(inputs):
+        if item.file.table is None:
+            continue
+        columns=list(item.file.table.columns)
+        candidates=[c for c in columns if c not in {item.text_col,'start','end','sentence_id','matched_form'}]
+        guess=next((c for c in candidates if c.casefold() in {'date','year','time','published','publication_date'}),None)
+        with st.expander(f'Usage times · {item.file.name}',expanded=guess is not None):
+            prefix=f'upload_time_{i}_{item.file.name}'
+            chosen=st.selectbox('Time column (optional)',[None]+candidates,index=([None]+candidates).index(guess),
+                                key=prefix,format_func=lambda c:c or 'No time column',
+                                help='Years, numbers or ISO dates (2020-05-10). Each usage keeps its time for Over time views.')
+            periods=None
+            method='width'
+            if chosen:
+                by_period=item.corpus_col is None
+                choices=['From the corpus column' if item.corpus_col else 'All rows in one corpus','Periods formed from the time column']
+                by_period=st.radio('Corpora',choices,index=int(by_period),horizontal=True,key=f'{prefix}_corpora')==choices[1]
+                if by_period:
+                    c1,c2=st.columns(2)
+                    periods=int(c1.number_input('Number of periods',min_value=2,max_value=10,value=5,step=1,key=f'{prefix}_periods'))
+                    method=c2.selectbox('Periods of',['width','count'],key=f'{prefix}_method',
+                                         format_func={'width':'Equal length','count':'About equal numbers of usages'}.get)
+            options[i]={'time_col':chosen,'periods':periods,'period_method':method}
+    return options
+
+
+def _render_uploaded_files(word,forms,match_case,cap_text,split,corpus_times):
+    inputs,valid=corpus_uploads('analysis_corpus_files',analysis=True)
+    tables=any(item.file.table is not None for item in inputs)
+    if tables:
+        st.caption('Tables use one row per sentence. Optional start/end offsets select a specific usage; other columns are kept with your annotations. '
+                   'Check Table columns if the text or corpus column needs changing.')
+    options=_upload_time_options(inputs)
+    kept=st.session_state.source_texts if st.session_state.get('_source_kind')==UPLOAD_SOURCE else {}
+    if not inputs and valid and kept:
+        st.caption(f'Using the {len(kept)} texts loaded earlier in this session: {", ".join(kept)}. '
+                   'Enter another word and load again, or upload files to replace them.')
+    if confirm_replacing(st.button('Load usages',type='primary',disabled=not valid or not (inputs or kept)),
+                         'load_files',word=word):
+        try:
+            if inputs:
+                found,texts=load_corpus_inputs(inputs,word,forms=forms,split=split,match_case=match_case,table_options=options)
+            else:
+                texts=dict(kept)
+                found=select_usages(corpus_sentences(texts,split=split),word,forms,match_case=match_case)
+            data,_=_cap(found,_parse_cap(cap_text))
+            if corpus_times:
+                data,unreadable=times_from_corpus_names(data)
+                if unreadable:
+                    _notify('warning','No times were set: these corpus names are not a year or a range of years: '+', '.join(unreadable)+'.')
+                else:
+                    data=TargetWordData(data.word,data.usages,sorted(data.corpus_labels,key=lambda c:time_from_corpus_name(c)),data.forms,data.time_label)
+                    st.session_state.chronological=True
+            elif data.has_time or any(o['time_col'] for o in options.values()):
+                undated=sum(t is None for t in data.times)
+                if undated:
+                    _notify('warning',f'{undated:,} usages have no readable time. They are left out of the Over time view.')
+                if any(o['periods'] for o in options.values()):
+                    st.session_state.chronological=True
+            _set_loaded(data)
+            st.session_state.source_texts=texts
+            st.session_state.source_lines=False
+            st.session_state.source_split=split
+            # Reusing a table requires its offsets and metadata, so do not offer
+            # its extracted text as a replacement for the original table here.
+            st.session_state['_source_kind']='Uploaded tables' if tables else UPLOAD_SOURCE
+            st.session_state.saved_cache_path=None
+            if tables:
+                st.session_state.pop('_corpus_stats',None)
+            else:
+                st.session_state['_corpus_stats']={name:{'words':count_words(text),'found':len(found.indices_for_corpus(name))}
+                                                   for name,text in texts.items()}
+            missing=[c for c in texts if c not in data.corpus_labels]
+            if missing:
+                _notify('warning','No selected forms found in: '+', '.join(missing))
+            _finish_load()
+        except Exception as exc:
+            st.error(str(exc))
+    if valid and not tables:
+        from semlens.corpus_files import combine_texts
+        try:
+            texts=combine_texts(inputs) if inputs else dict(kept)
+            if texts:
+                return list(texts),texts,split
+        except ValueError:
+            pass  # Load usages reports invalid corpus names.
+    return None
+
+
 def render_data():
     st.header('Data & Model')
     st.caption('Choose a word, add corpora, then explore their usages together.')
     with st.expander('New here? How SemLens works',expanded=st.session_state.target_word_data is None):
         st.markdown(GUIDE)
-    sources=['Upload raw corpora (.txt)','Paste sentences','Upload CSV / TSV']
+    sources=[UPLOAD_SOURCE,'Paste sentences']
     if EXAMPLE_PATH.is_file():
         sources.append(EXAMPLE_SOURCE)
     # Vectors saved for one word, or made with other code, are for those who know what they hold.
     sources+=['Saved corpora']+(['Saved word embeddings','Pre-computed embeddings'] if advanced() else [])+['Saved analysis']
     # Remembered, so returning from another workspace does not reset the choice.
     remembered=st.session_state.get('_data_source')
-    mode=st.selectbox('Data source',sources,index=sources.index(remembered) if remembered in sources else 0,
-                      help='**Upload raw corpora**: one plain-text file per corpus; SemLens finds the word.\n\n'
+    if remembered in {'Upload raw corpora (.txt)','Upload CSV / TSV'}:
+        remembered=UPLOAD_SOURCE
+    if st.session_state.get('_source_kind')=='Upload raw corpora (.txt)':
+        st.session_state['_source_kind']=UPLOAD_SOURCE
+    st.session_state['data_source_choice']=remembered if remembered in sources else sources[0]
+    mode=st.selectbox('Data source',sources,key='data_source_choice',
+                      on_change=lambda:st.session_state.update(_data_source=st.session_state.data_source_choice),
+                      help='**Upload files**: TXT, DOCX, CSV or TSV, detected automatically. Documents supply corpus text; tables supply usage rows.\n\n'
                            '**Paste sentences**: type or paste text for each corpus.\n\n'
-                           '**Upload CSV / TSV**: a table of sentences you have already selected, one row per usage.\n\n'
                            '**Example**: a small ready-made dataset to try the tool.\n\n'
                            '**Saved corpora / word embeddings / analysis**: work you saved earlier.\n\n'
                            '**Pre-computed embeddings**: vectors you produced with your own code.')
@@ -542,7 +640,7 @@ def render_data():
                                    help='Off: Polish and polish are the same word. On: only the capitalisation you typed is found, '
                                         'which separates names from common nouns (May / may, Bush / bush).')
             split='auto'
-            if mode=='Upload raw corpora (.txt)':
+            if mode==UPLOAD_SOURCE:
                 divisions={'auto':'Automatically, at sentence punctuation','lines':'One sentence per line','paragraphs':'One paragraph per context'}
                 split=st.selectbox('How the text is divided into contexts',list(divisions),format_func=divisions.get,key='raw_split',
                                    help='Each usage is read, and represented, inside one context.\n\n'
@@ -550,45 +648,30 @@ def render_data():
                                         '**One sentence per line**: for text already split into sentences, including text without punctuation.\n\n'
                                         '**One paragraph per context**: paragraphs separated by a blank line are kept whole, for when a sentence is too little context.')
             corpus_times=False
-            if mode in {'Paste sentences','Upload raw corpora (.txt)'}:
+            if mode in {'Paste sentences',UPLOAD_SOURCE}:
                 corpus_times=st.checkbox('Use corpus names as times',value=False,key=f'corpus_times_{mode}',
                                          help='When every corpus is named by a year (1999) or a range of years (1999–2003), give each usage that time: '
                                               'the year, or the middle of the range. This adds the Over time view and colouring by time. '
                                               'For a date per sentence, load a CSV with a date or year column instead.')
-        if mode in {'Paste sentences','Upload raw corpora (.txt)'}:
+        if mode==UPLOAD_SOURCE:
+            corpus_input=_render_uploaded_files(word,forms,match_case,cap_text,split,corpus_times)
+        elif mode=='Paste sentences':
             texts={}
-            lines=mode=='Paste sentences'
+            lines=True
             # Texts loaded earlier in this session stay available, so another word can be
             # looked up after visiting the other workspaces without entering them again.
             kept=st.session_state.source_texts if st.session_state.get('_source_kind')==mode else {}
-            if lines:
-                split='lines'
-                count=int(st.number_input('Number of corpora',min_value=1,max_value=10,value=max(2,len(kept)) if kept else 2,step=1))
-                names=[]
-                values=[]
-                for i in range(count):
-                    with st.expander(f'Corpus {i+1}',expanded=count<=2):
-                        earlier=list(kept.items())[i] if i<len(kept) else (f'corpus_{i+1}','')
-                        names.append(st.text_input('Corpus name',value=earlier[0],key=f'paste_name_{i}',
-                                                   help='A short label shown in plots and tables, such as a period or a genre.').strip())
-                        values.append(st.text_area('Sentences (one per line)',value=earlier[1],key=f'paste_text_{i}',height=140))
-                texts=dict(zip(names,values))
-            else:
-                uploads=st.file_uploader('Corpus text files (up to 10)',type=['txt'],accept_multiple_files=True,
-                                         help='One plain-text (.txt) file per corpus, for example one per period. Export from Word or a PDF as plain text first.')
-                names=[]
-                values=[]
-                for i,f in enumerate(uploads):
-                    names.append(st.text_input(f'Corpus name for {f.name}',value=Path(f.name).stem,key=f'raw_name_{i}').strip())
-                    text,encoding=decode_text(f.getvalue())
-                    values.append(text)
-                    if encoding!='UTF-8':
-                        st.caption(f'{f.name} was read as {encoding}. If accented letters look wrong in the review below, save the file as UTF-8 and upload it again.')
-                texts=dict(zip(names,values))
-                if not uploads and kept:
-                    names,texts=list(kept),dict(kept)
-                    st.caption(f'Using the {len(kept)} texts loaded earlier in this session: {", ".join(kept)}. '
-                               'Enter another word and load again, or upload files to replace them.')
+            split='lines'
+            count=int(st.number_input('Number of corpora',min_value=1,max_value=10,value=max(2,len(kept)) if kept else 2,step=1))
+            names=[]
+            values=[]
+            for i in range(count):
+                with st.expander(f'Corpus {i+1}',expanded=count<=2):
+                    earlier=list(kept.items())[i] if i<len(kept) else (f'corpus_{i+1}','')
+                    names.append(st.text_input('Corpus name',value=earlier[0],key=f'paste_name_{i}',
+                                               help='A short label shown in plots and tables, such as a period or a genre.').strip())
+                    values.append(st.text_area('Sentences (one per line)',value=earlier[1],key=f'paste_text_{i}',height=140))
+            texts=dict(zip(names,values))
             if confirm_replacing(st.button('Load usages',type='primary'),'load_texts',word=word):
                 try:
                     validate_corpus_names(names)
@@ -620,65 +703,9 @@ def render_data():
                     st.error(str(exc))
             # Store all source texts for precomputation even if no target is selected yet.
             corpus_input=(names,texts,split)
-        elif mode=='Upload CSV / TSV':
-            upload=st.file_uploader('Usage table',type=['csv','tsv'])
-            st.caption('One row per sentence, with the columns **sentence** and **corpus**. Optional **start** and **end** give the character position of the '
-                       'target in the sentence (counting from 0, end not included) and select exactly that usage; without them every usage of the word is found. '
-                       'Any other columns, such as a date or a source, are kept and returned with your annotations. '
-                       'With a time column (years, numbers or dates), the corpus column is optional: usages can be grouped into periods instead.')
-            delimiter='\t' if upload is not None and upload.name.endswith('.tsv') else ','
-            text=decode_text(upload.getvalue())[0] if upload is not None else ''
-            columns=table_columns(text,delimiter) if upload is not None else []
-            time_col=None
-            periods=None
-            period_method='width'
-            if upload is not None:
-                candidates=[c for c in columns if c not in {'sentence','start','end','sentence_id','matched_form'}]
-                guess=next((c for c in candidates if c.casefold() in {'date','year','time','published','publication_date'}),None)
-                chosen=st.selectbox('Time column (optional)',['None']+candidates,index=(['None']+candidates).index(guess) if guess else 0,
-                                    key=f'time_col_{upload.name}',format_func=lambda c:'No time column' if c=='None' else c,
-                                    help='A column of years (1999), other numbers, or dates (2020-05-10, 2020-05-10T02:14:27Z). '
-                                         'Each usage keeps its time, which adds the Over time view and colouring by time. '
-                                         'Dates written as 10/05/2020 are not read, because day and month order is ambiguous.')
-                time_col=None if chosen=='None' else chosen
-                if time_col:
-                    by_period='corpus' not in columns
-                    if not by_period:
-                        by_period=st.radio('Corpora',['From the corpus column','Periods formed from the time column'],horizontal=True,
-                                           key=f'time_corpora_{upload.name}')=='Periods formed from the time column'
-                    else:
-                        st.caption('There is no corpus column, so usages are grouped into periods by their time.')
-                    if by_period:
-                        c1,c2=st.columns(2)
-                        periods=int(c1.number_input('Number of periods',min_value=2,max_value=10,value=5,step=1,key='time_periods',
-                                                    help='Periods are the corpora that scores, heatmaps and frequencies compare. Up to ten.'))
-                        period_method=c2.selectbox('Periods of',['width','count'],key='time_period_method',
-                                                   format_func={'width':'Equal length','count':'About equal numbers of usages'}.get,
-                                                   help='Equal length: each period spans the same number of years. Equal numbers: each period holds about the same '
-                                                        'number of usages, which keeps sample sizes even but makes periods of different lengths. '
-                                                        'Dates are grouped by calendar year.')
-            if confirm_replacing(st.button('Load usages',type='primary',disabled=upload is None),'load_table',word=word):
-                try:
-                    data=load_from_csv(io.StringIO(text),word,delimiter=delimiter,forms=forms,match_case=match_case,
-                                       time_col=time_col,periods=periods,period_method=period_method)
-                    data,_=_cap(data,_parse_cap(cap_text))
-                    if time_col:
-                        undated=sum(t is None for t in data.times)
-                        if undated:
-                            _notify('warning',f'{undated:,} usages have no readable time in “{time_col}”. They are left out of the Over time view'
-                                    +(' and grouped as “No time”.' if periods else '.'))
-                        if periods:
-                            st.session_state.chronological=True
-                    _set_loaded(data)
-                    st.session_state.source_texts={}
-                    st.session_state.saved_cache_path=None
-                    st.session_state.pop('_corpus_stats',None)
-                    _finish_load()
-                except Exception as exc:
-                    st.error(str(exc))
         elif mode=='Pre-computed embeddings':
             vectors=st.file_uploader('Embeddings',type=['pt','npy'])
-            metadata=st.file_uploader('Matching sentence metadata',type=['csv','tsv'])
+            metadata=st.file_uploader('Matching sentence metadata',type=list(TABLE_FILE_TYPES))
             st.caption('One vector per metadata row. Include start/end when a sentence contains multiple matching usages.')
             model_id=st.text_input('Original model ID (needed for definitions)',key='import_model')
             col1,col2=st.columns(2)
@@ -693,7 +720,7 @@ def render_data():
                     else:
                         embs=torch.load(io.BytesIO(vectors.getvalue()),weights_only=True,map_location='cpu')
                     data=load_from_csv(io.StringIO(decode_text(metadata.getvalue())[0]),word,
-                                       delimiter='\t' if metadata.name.endswith('.tsv') else ',',forms=forms,all_occurrences=False,match_case=match_case)
+                                       delimiter=table_delimiter(metadata.name),forms=forms,all_occurrences=False,match_case=match_case)
                     embs=validate_embeddings(embs,len(data))
                     data,indices=_cap(data,_parse_cap(cap_text))
                     config={'model_id':model_id.strip(),'revision':revision.strip() or None,'layer':layer,
@@ -736,7 +763,7 @@ def render_data():
         _loaded_summary()
         if mode not in {'Saved corpora','Pre-computed embeddings'}:
             st.divider()
-            _embedding_controls(corpus_input if mode in {'Paste sentences','Upload raw corpora (.txt)'} else None)
+            _embedding_controls(corpus_input if mode in {'Paste sentences',UPLOAD_SOURCE} else None)
 
     data=st.session_state.target_word_data
     if data is not None and mode in {EXAMPLE_SOURCE,'Saved analysis','Saved word embeddings'}:

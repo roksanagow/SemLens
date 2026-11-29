@@ -3,6 +3,7 @@ from __future__ import annotations
 import streamlit as st
 from app.annotation_store import get_annotations
 from app.common import ADVANCED_HELP
+from app.corpus_uploads import UPLOAD_SOURCE
 from app.autosave import autosave_status, recoverable, restore, when
 
 PAGES = ['Data & Model', 'Explore', 'Definitions', 'Annotation']
@@ -82,8 +83,8 @@ def render_start_page():
         st.caption('How one word, or a few, are used in each corpus: maps of the usages, scores, definitions and your own annotation.')
         st.button('Try the example', type='primary', icon=':material/play_arrow:', on_click=_try_example, key='start_example',
                   help='350 sentences with *bubble* from the Guardian, 1999–2026, already embedded: it opens at once in Explore.')
-        st.button('Use my own texts', icon=':material/upload_file:', on_click=_go_analyse, args=('Data & Model', 'Upload raw corpora (.txt)'),
-                  key='start_own', help='One plain-text file per corpus, pasted sentences, or a table of sentences.')
+        st.button('Use my own texts', icon=':material/upload_file:', on_click=_go_analyse, args=('Data & Model', UPLOAD_SOURCE),
+                  key='start_own', help='Upload TXT, DOCX, CSV or TSV files, or paste sentences.')
         st.button('Open saved work', icon=':material/folder_open:', on_click=_go_analyse, args=('Data & Model', 'Saved analysis'),
                   key='start_saved', help='An analysis saved earlier on this computer, or a .semlens file.')
     with right.container(border=True, key='start_discover'):

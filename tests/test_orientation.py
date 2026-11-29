@@ -81,7 +81,7 @@ def test_the_example_opens_at_once_in_explore_without_a_model():
 
 
 def test_the_start_page_choices_lead_to_the_right_places():
-    for label, check in [('Use my own texts', lambda s: s['workspace'] == 'Data & Model' and s['_data_source'] == 'Upload raw corpora (.txt)'),
+    for label, check in [('Use my own texts', lambda s: s['workspace'] == 'Data & Model' and s['_data_source'] == 'Upload files'),
                          ('Open saved work', lambda s: s['workspace'] == 'Data & Model' and s['_data_source'] == 'Saved analysis'),
                          ('Start with my texts', lambda s: s['section'] == 'Discover related words' and s['dv_step'] == 'Corpora'),
                          ('Open a saved discovery', lambda s: s['dv_source_choice'] == 'A saved discovery')]:

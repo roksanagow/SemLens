@@ -1,0 +1,121 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.226
+SemLens helps you compare how words are used across collections of texts.
+
+00:00:07.226 --> 00:00:16.000
+This tutorial follows the current app: explore usages, read comparisons, add definitions, annotate senses and save your work.
+
+00:00:16.000 --> 00:00:25.215
+The GitHub Pages guide has installation commands for macOS, Linux and Windows. Start SemLens with the command shown here.
+
+00:00:25.215 --> 00:00:34.000
+Keep the terminal open while you work. Installation downloads the app and its dependencies; later starts reuse them.
+
+00:00:34.000 --> 00:00:43.717
+The start page offers the example, your own texts, or saved work. Keep Advanced options off while learning the workflow.
+
+00:00:43.717 --> 00:00:53.000
+The bubble example opens in Explore with 350 usages and four definitions already embedded. No language-model download is needed.
+
+00:00:53.000 --> 00:01:04.451
+Upload files detects TXT, DOCX, CSV and TSV automatically. Enter your target and optional forms. Paste sentences and embedding imports remain separate options.
+
+00:01:04.451 --> 00:01:15.000
+Click Load usages and check the concordance. Then embed the usages. The app estimates the model download and computing cost first.
+
+00:01:15.000 --> 00:01:26.361
+Each point is one usage, coloured by corpus. Hover a point to read the sentence. Plot options contains text search and the coordinate download.
+
+00:01:26.361 --> 00:01:36.000
+The map is a two-dimensional view of the model’s representation. Nearby points suggest similar contexts or meanings; inspect their sentences.
+
+00:01:36.000 --> 00:01:46.930
+The Scores tab compares every pair of corpora. AMD measures how closely usages find counterparts in the other corpus, averaged in both directions.
+
+00:01:46.930 --> 00:01:57.000
+More scores reveals APD, PRT and SAMD. The question-mark help explains each. Scores use the full representation, not the plotted coordinates.
+
+00:01:57.000 --> 00:02:06.345
+Choose the two corpora to compare. The directional AMD values show which side finds weaker counterparts in the other.
+
+00:02:06.345 --> 00:02:17.000
+Compared with AMD within each corpus gives a reference for the distance. Equal-size sampling is the default; Advanced options reveals its settings.
+
+00:02:17.000 --> 00:02:25.954
+Open the AMD inspector. Weakest counterparts lists each usage beside its closest match, ordered from the weakest matches down.
+
+00:02:25.954 --> 00:02:37.000
+Search either sentence, or switch to Closest usages to a chosen sentence. Topics, names and different senses can all contribute to a weak match.
+
+00:02:37.000 --> 00:02:47.748
+Choose Characteristic context words. TF-IDF downweights widely shared terms across whole usages. For other languages, turn off Ignore common English words.
+
+00:02:47.748 --> 00:02:58.037
+The target is excluded, and terms need two distinct contexts. Select burst: six contexts in 1999–2003 and two in 2020–2021.
+
+00:02:58.037 --> 00:03:12.000
+Scroll to read those sentences in both corpora. Notice the range of topics. These context words describe recurring language; they do not explain what caused the AMD score.
+
+00:03:12.000 --> 00:03:21.000
+Definitions gives you meaning-related axes. Type definitions, fetch editable Wiktionary entries, or import JSON. The example already includes four.
+
+00:03:21.000 --> 00:03:30.000
+After editing, click Create the definitions map. This runs the encoder and may download its model the first time.
+
+00:03:30.000 --> 00:03:39.924
+Each axis measures distance to a definition. Smaller values mean closer. Use the selectors to change definitions or show principal components.
+
+00:03:39.924 --> 00:03:49.000
+Definition distributions and descriptive statistics compares the groups below the map. These distances are model measurements, not sense probabilities.
+
+00:03:49.000 --> 00:04:00.833
+In Annotation, add a short sense label. Choose its button and click a point to label that usage. Lasso and the concordance list are also available.
+
+00:04:00.833 --> 00:04:12.250
+Read the sentences before labelling a group. Below the plot, Blind annotation hides corpus colours and hover labels. Annotation options enables multiple senses and ratings.
+
+00:04:12.250 --> 00:04:22.000
+The financial labels in this tutorial are a small illustration, not a representative annotated sample. SemLens does not assign senses automatically.
+
+00:04:22.000 --> 00:04:31.791
+The sense-frequency table and chart update as you annotate. Percentages describe the annotated usages; partial annotation can give an unrepresentative picture.
+
+00:04:31.791 --> 00:04:42.000
+Download the frequency table or the annotations with their source columns. Load previous annotations accepts an annotation CSV or a saved analysis.
+
+00:04:42.000 --> 00:04:52.583
+Start with All usages. This comparison uses fifty usages in each corpus. Once senses are annotated, the Usages to compare control offers labels.
+
+00:04:52.583 --> 00:05:02.333
+Open the control and choose Sense: financial. You are asking how the usages you labelled financial compare across these two corpora.
+
+00:05:02.333 --> 00:05:15.000
+The eligible counts now show six and three. Scores and usage evidence use this annotated subset. These labels are illustrative; choose All usages to restore the full comparison.
+
+00:05:15.000 --> 00:05:24.791
+With at least three chronological corpora, Over time shows comparisons along the sequence. Corpus names beginning with years are ordered automatically.
+
+00:05:24.791 --> 00:05:35.000
+With dates on individual usages, the Map also offers an Over time view. Inspect the sentences when interpreting a peak or trend.
+
+00:05:35.000 --> 00:05:46.085
+Discover accepts TXT, DOCX, CSV and TSV through Upload files, just like Analysis. Read the corpora, then add seed words or seed usages.
+
+00:05:46.085 --> 00:05:57.170
+Find related words prepares, embeds and ranks a sample after showing the cost. Quick first pass and Sample & embed offer more control.
+
+00:05:57.170 --> 00:06:10.000
+In Results, inspect sentences and mark whether they fit. Save & open in SemLens lets you keep the discovery and bring selected words into Analyse a word.
+
+00:06:10.000 --> 00:06:21.663
+Open Save or export this analysis. Enter a name and click Prepare analysis file. Then choose Save analysis locally or download the portable file.
+
+00:06:21.663 --> 00:06:32.000
+Autosave also offers recovery on a later visit. Reopen named work from Open saved work or the Saved analysis data source.
+
+00:06:32.000 --> 00:06:39.286
+The written walkthrough and installation instructions are at roksanagow.github.io/SemLens.
+
+00:06:39.286 --> 00:06:49.000
+Start with the example, then bring your own corpora. Every comparison is an invitation to read the language behind it.

@@ -12,6 +12,9 @@ from semlens.lda import lda_projection,lda_definition_weights,lda_transform_new_
 from semlens.metrics import compute_per_definition_metrics,nearest_counterparts,closest_usages
 from semlens.spaces import project_to_definition_space
 from semlens.utils import find_usages
+from semlens.context_words import compare_contexts,context_terms
+from semlens.data_loading import occurrence_pattern
+from app.annotation_store import get_annotations
 from app.components.scatter import render_scatter,render_lda_weights_chart
 from app.components.corpus_visibility import hidden_corpora
 from app.grouping import current_view,loaded_words,render_grouping_controls,words_active
@@ -463,7 +466,7 @@ def _pairs_in_words(matrix,visible,noun):
             f'**{low[1]}** and **{low[2]}** differ least ({number(low[0])}).')
 
 
-def render_comparison(data,embeddings,*,key,definition_labels=None,noun=('corpus','corpora')):
+def render_comparison(data,embeddings,*,key,definition_labels=None,noun=('corpus','corpora'),annotations=None):
     labels=ordered_labels(data)
     if len(labels)<2:
         st.info(f'One {noun[0]} is shown. You can explore and annotate its usages; change scores need a second {noun[0]}.')
@@ -487,6 +490,24 @@ def render_comparison(data,embeddings,*,key,definition_labels=None,noun=('corpus
     a=cols[0].selectbox(f'From {noun[0]}',labels,key=f'{key}_from')
     b=cols[1].selectbox(f'To {noun[0]}',[c for c in labels if c!=a],key=f'{key}_to')
     ia,ib=data.indices_for_corpus(a),data.indices_for_corpus(b)
+    allowed=None
+    senses=sorted({sense for label in (annotations or {}).values() for sense in label})
+    if senses:
+        sense_key=f'{key}_sense_{st.session_state.data_revision}'
+        if st.session_state.get(sense_key) not in (None,*senses):
+            st.session_state[sense_key]=None
+        sense=st.selectbox('Usages to compare',[None,*senses],key=sense_key,
+                           format_func=lambda s:'All usages' if s is None else f'Sense: {s}',
+                           help='Compare only usages you annotated with this sense. A usage with several senses is included once '
+                                'if it has this sense, at any rating. All usages includes unannotated usages too.')
+        if sense is not None:
+            allowed={i for i,label in annotations.items() if sense in label}
+            ia,ib=[i for i in ia if i in allowed],[i for i in ib if i in allowed]
+            st.caption(f'Annotated with “{sense}”: {len(ia):,} usages in {a}; {len(ib):,} in {b}. '
+                       'Scores and usage evidence below use only this sense. These describe the annotated subset.')
+    if not ia or not ib:
+        st.info('This sense needs at least one annotated usage in each selected group. Choose another sense or pair, or All usages.')
+        return
     # Checked at the sizes the sidebar's sampling compares (the pair inspector reads the same samples).
     if not comparison_allowed([(len(ia),len(ib))],f'{key}_pair',f'Comparing {a} and {b}'):
         return
@@ -535,12 +556,14 @@ def render_comparison(data,embeddings,*,key,definition_labels=None,noun=('corpus
     space_name='definitions map (definition space)' if definition_labels else 'usage map (full embeddings)'
     with st.expander(f'Inspect the usage pairs behind AMD — {space_name}',key=f'{key}_pairs',on_change='rerun') as panel:
         if panel.open:
-            views=['Weakest counterparts between two corpora','Closest usages to a chosen sentence']
+            views=['Weakest counterparts between two corpora','Closest usages to a chosen sentence','Characteristic context words']
             view=st.radio('Show',views,horizontal=True,key=f'{key}_pairs_view',label_visibility='collapsed')
             if view==views[0]:
                 _render_weakest_counterparts(data,embeddings,comparison,labels,(a,b),(ia,ib),distance,space_name,key)
+            elif view==views[1]:
+                _render_closest_usages(data,embeddings,labels,distance,space_name,key,allowed=allowed)
             else:
-                _render_closest_usages(data,embeddings,labels,distance,space_name,key)
+                _render_context_words(data,(a,b),(ia,ib),key)
     if definition_labels:
         with st.expander('Per-definition scores (absolute distance)',key=f'{key}_perdef',on_change='rerun') as panel:
             if panel.open:
@@ -611,10 +634,10 @@ def _usage_label(usage,width=70):
     return f'{usage.corpus} · {left}{usage.matched_form}{right}'
 
 
-def _render_closest_usages(data,embeddings,labels,distance,space_name,key):
+def _render_closest_usages(data,embeddings,labels,distance,space_name,key,allowed=None):
     st.caption(f'Choose one usage to see the usages nearest to it in each of the other corpora, in {space_name}.')
     query=st.text_input('Find the sentence to look up',placeholder='Type or paste part of a sentence…',key=f'{key}_nearest_search').strip()
-    matches=[i for i,u in enumerate(data.usages) if query.casefold() in u.sentence.casefold()]
+    matches=[i for i,u in enumerate(data.usages) if (allowed is None or i in allowed) and query.casefold() in u.sentence.casefold()]
     if not matches:
         st.caption('No loaded sentence contains that text.')
         return
@@ -632,14 +655,86 @@ def _render_closest_usages(data,embeddings,labels,distance,space_name,key):
     for corpus in labels:
         if corpus==usage.corpus:
             continue
-        candidates=np.asarray(data.indices_for_corpus(corpus))
+        candidates=np.asarray([i for i in data.indices_for_corpus(corpus) if allowed is None or i in allowed],dtype=int)
+        if not len(candidates):
+            continue
         positions,distances=closest_usages(embeddings[chosen],embeddings[candidates],count,distance)
         for p,d in zip(positions,distances):
             neighbour=data.usages[int(candidates[int(p)])]
             rows.append((corpus,float(d),neighbour.sentence,neighbour.char_span))
     st.html(nearest_usage_html(pd.DataFrame(rows,columns=['Corpus','Distance','Closest usage','Span'])))
-    st.caption(f'Nearest first within each corpus · {distance} distance in {space_name}. Every loaded usage is searched, '
-               'including any left out of an equal-size score sample.')
+    scope='Every loaded usage' if allowed is None else 'Every usage annotated with the selected sense'
+    st.caption(f'Nearest first within each corpus · {distance} distance in {space_name}. {scope} is searched, '
+               'including any left out of an equal-size score sample. Groups with no eligible usages are omitted.')
+
+
+@st.cache_data(show_spinner=False,max_entries=16)
+def _context_contrast(sentences_a,sentences_b,word,forms,ignore_english):
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+    return compare_contexts(sentences_a,sentences_b,word,forms,stop_words=ENGLISH_STOP_WORDS if ignore_english else ())
+
+
+def _render_context_words(data,pair,indices,key):
+    a,b=pair
+    ia,ib=indices
+    forms=tuple(dict.fromkeys([*data.forms,*(u.matched_form for u in data.usages)]))
+    st.caption('Words and two-word phrases characteristic of each group’s whole usage contexts, ranked by the difference in average '
+               'TF-IDF weight. This summarises the language around the target; AMD above compares the embeddings of its usages.')
+    ignore_english=st.checkbox('Ignore common English words',value=True,key=f'{key}_context_english',
+                                help='Leaves out common English words such as “the”, “or” and “have”. Turn off for texts in other languages. '
+                                     'TF-IDF and the common-term filter still apply when this is off.')
+    result=_context_contrast(tuple(data.usages[i].sentence for i in ia),tuple(data.usages[i].sentence for i in ib),data.word,forms,ignore_english)
+    st.caption(f'{a}: {len(result.contexts_a):,} distinct contexts · {b}: {len(result.contexts_b):,}. '
+               'Uses all contexts eligible for this comparison, including any left out of a score sample; identical text counts once per group.')
+    with st.expander('How context words are ranked'):
+        st.markdown('Each word or phrase counts once per context. TF-IDF gives less weight to terms shared by many contexts. '
+                    'The ranking compares their average weights in the two groups, so a larger group has no advantage from its size. '
+                    'The target and its forms are excluded, as are terms in more than 80% of the contexts. '
+                    'A term must occur in at least two distinct contexts in the group it favours. '
+                    'Words are matched without case and without lemmatisation. The English stop-word filter above is optional. '
+                    'These are descriptions of context, not explanations of what caused the AMD score or significance tests.')
+    table=result.table
+    if table.empty:
+        st.info('No contrasting terms meet the minimum of two distinct contexts and the common-word filter. '
+                'Try All usages or a pair with more contexts.')
+        return
+    top=pd.concat([table[table.difference>0].head(10),table[table.difference<0].sort_values(['difference','term']).head(10)])
+    displayed=pd.DataFrame({'More characteristic of':np.where(top.difference>0,a,b),'Word or phrase':top.term,
+                            f'Contexts in {a}':top.count_a,f'Contexts in {b}':top.count_b,
+                            'TF-IDF difference':top.difference.abs()}).reset_index(drop=True)
+    # A new term list gets a fresh selection, rather than replaying a row from a different pair or sense.
+    import hashlib
+    identity=hashlib.sha256(repr((a,b,tuple(ia),tuple(ib),tuple(top.term),ignore_english)).encode()).hexdigest()[:16]
+    selection=st.dataframe(displayed,hide_index=True,width='stretch',on_select='rerun',selection_mode='single-row',
+                           key=f'{key}_context_terms_{identity}',
+                           column_config={'TF-IDF difference':st.column_config.NumberColumn(format='%.3f')})
+    st.caption('Select a row to read its contexts. Up to ten terms per group are shown; the download includes every retained term.')
+    export=table.rename(columns={'count_a':f'contexts: {a}','count_b':f'contexts: {b}',
+                                 'weight_a':f'mean TF-IDF: {a}','weight_b':f'mean TF-IDF: {b}',
+                                 'difference':f'mean TF-IDF difference: {a} − {b}'})
+    st.download_button('Download context word comparison',data=export.to_csv(index=False),
+                       file_name=f'{data.word}_context_words.csv',mime='text/csv',key=f'{key}_context_download')
+    chosen=selection.selection.rows
+    if not chosen or chosen[0]>=len(displayed):
+        return
+    term=displayed.iloc[chosen[0]]['Word or phrase']
+    st.write(f'Contexts containing “{term}”')
+    target=occurrence_pattern(data.word,forms)
+    for corpus,rows in ((a,ia),(b,ib)):
+        seen=set()
+        matching=[]
+        for i in rows:
+            usage=data.usages[i]
+            if usage.sentence not in seen and term in context_terms(usage.sentence,target=target):
+                matching.append(usage)
+                seen.add(usage.sentence)
+        st.write(f'{corpus} · {len(matching):,} contexts')
+        page=1
+        if len(matching)>10:
+            page=int(st.number_input('Page',min_value=1,max_value=-(-len(matching)//10),value=1,
+                                     key=f'{key}_context_page_{identity}_{corpus}_{term}'))
+        for usage in matching[(page-1)*10:page*10]:
+            show_usage(usage)
 
 
 def render_definition_distribution(data,embeddings,definition_labels):
@@ -1074,7 +1169,7 @@ def render_full_space():
     compare=tabs[2]
     with panels[compare]:
         if panels[compare].open:
-            render_comparison(view.data,vectors,key='full',noun=noun)
+            render_comparison(view.data,vectors,key='full',noun=noun,annotations=view.annotations(get_annotations()))
     if 'Over time' in panels:
         with panels['Over time']:
             if panels['Over time'].open:

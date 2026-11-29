@@ -1,0 +1,14 @@
+{
+  "name": "semlens-tutorial",
+  "private": true,
+  "scripts": {
+    "build": "python3 ../../scripts/build_tutorial.py",
+    "check": "hyperframes check . --json",
+    "render": "python3 ../../scripts/render_tutorial.py",
+    "sections": "python3 ../../scripts/render_tutorial.py --list"
+  },
+  "devDependencies": {
+    "hyperframes": "0.9.101",
+    "gsap": "3.15.1"
+  }
+}

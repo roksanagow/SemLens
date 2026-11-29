@@ -9,7 +9,6 @@ user marks can join the seeds (5). Chosen words open in "Analyse a word".
 """
 from __future__ import annotations
 import hashlib
-import io
 import json
 import shutil
 import time
@@ -20,6 +19,8 @@ import plotly.graph_objects as go
 import streamlit as st
 from semlens.corpus_store import CorpusCache,list_corpus_caches
 from semlens.data_loading import decode_text,validate_corpus_names
+from semlens.corpus_files import combine_texts,table_delimiter,TABLE_FILE_TYPES
+from app.corpus_uploads import UPLOAD_SOURCE,corpus_uploads
 from semlens.resources import Cost,assess,count_tokens,format_bytes,system_resources
 from semlens.utils import keyword_in_context
 from semlens.timeline import year_order
@@ -356,14 +357,16 @@ def _render_recovery_offer():
 def _render_corpora():
     with st.expander('How Discover works',expanded=not _state('dv_contexts') and _discovery() is None):
         st.markdown(GUIDE)
-    sources=['Upload text files (.txt)','Upload a table (CSV / TSV)']
+    sources=[UPLOAD_SOURCE,'Paste sentences']
+    if st.session_state.get('dv_source_choice') in {'Upload text files (.txt)','Upload a table (CSV / TSV)'}:
+        st.session_state.dv_source_choice=UPLOAD_SOURCE
     if st.session_state.get('source_texts'):
         sources.append('Texts loaded in Analyse a word')
     sources+=['Saved corpora','A saved discovery']
     _choice('dv_source_choice',sources)
     source=st.selectbox('Corpora from',sources,key='dv_source_choice',
-                        help='**Text files**: one plain-text file per corpus, up to ten.\n\n'
-                             '**A table**: one row per text, with a column of text and, optionally, a column naming each row’s corpus.\n\n'
+                        help='**Upload files**: TXT, DOCX, CSV or TSV, detected automatically. Up to ten corpora.\n\n'
+                             '**Paste sentences**: paste contexts separately from file uploads.\n\n'
                              '**Texts loaded in Analyse a word**: the corpora already uploaded there in this session.\n\n'
                              '**Saved corpora**: a collection saved in Analyse a word. When it holds word embeddings, Discover can reuse them '
                              'instead of running a model again.\n\n'
@@ -373,42 +376,34 @@ def _render_corpora():
         return
     texts,cache,description=None,None,''
     split_default='auto'
-    if source=='Upload text files (.txt)':
-        uploads=st.file_uploader('One text file per corpus (up to 10)',type=['txt'],accept_multiple_files=True,key='dv_uploads')
-        names,values=[],[]
-        for i,f in enumerate(uploads or []):
-            names.append(st.text_input(f'Corpus name for {f.name}',value=Path(f.name).stem,key=f'dv_name_{i}_{f.name}').strip())
-            values.append(decode_text(f.getvalue())[0])
-        if uploads:
-            texts=dict(zip(names,values))
-            if len(texts)<len(names):
-                st.error('Two files have the same corpus name. Give each corpus its own name.')
-                return
-            description='uploaded text files'
-    elif source=='Upload a table (CSV / TSV)':
-        upload=st.file_uploader('Table of texts',type=['csv','tsv'],key='dv_table')
-        if upload is not None:
+    upload_kind='documents'
+    if source==UPLOAD_SOURCE:
+        inputs,valid=corpus_uploads('dv_corpus_files')
+        if not valid:
+            return
+        if inputs:
             try:
-                frame=pd.read_csv(io.StringIO(decode_text(upload.getvalue())[0]),sep='\t' if upload.name.endswith('.tsv') else ',',
-                                  dtype=str,keep_default_na=False)
-            except Exception as exc:
-                st.error(f'The table could not be read: {exc}')
+                texts=combine_texts(inputs)
+            except ValueError as exc:
+                st.error(str(exc))
                 return
-            columns=list(frame.columns)
-            if not columns or frame.empty:
-                st.error('The table has no rows.')
-                return
-            guess=next((c for c in columns if c.casefold() in {'text','body','content','sentence','document'}),columns[0])
-            c1,c2=st.columns(2)
-            text_col=c1.selectbox('Column of text',columns,index=columns.index(guess),key=f'dv_table_text_{upload.name}')
-            options=['(all one corpus)']+[c for c in columns if c!=text_col]
-            corpus_guess=next((c for c in options if c.casefold() in {'corpus','period','decade','year','genre','source'}),options[0])
-            corpus_col=c2.selectbox('Column naming the corpus',options,index=options.index(corpus_guess),key=f'dv_table_corpus_{upload.name}',
-                                    help='Rows with the same value form one corpus. Up to ten corpora.')
-            groups=frame.groupby(corpus_col,sort=False)[text_col] if corpus_col!='(all one corpus)' else [(Path(upload.name).stem,frame[text_col])]
-            texts={str(name):'\n\n'.join(t for t in values if t.strip()) for name,values in groups}
-            description=f'table {upload.name}'
-            split_default='paragraphs'
+            description='uploaded corpus files'
+            if all(item.file.table is not None for item in inputs):
+                split_default='paragraphs'
+                upload_kind='tables'
+    elif source=='Paste sentences':
+        count=int(st.number_input('Number of corpora',min_value=1,max_value=10,value=2,step=1,key='dv_paste_count'))
+        names,values=[],[]
+        for i in range(count):
+            with st.expander(f'Corpus {i+1}',expanded=count<=2):
+                names.append(st.text_input('Corpus name',value=f'corpus_{i+1}',key=f'dv_paste_name_{i}').strip())
+                values.append(st.text_area('Sentences (one per line)',key=f'dv_paste_text_{i}',height=140))
+        if len(set(names))!=len(names):
+            st.error('Give each corpus its own name.')
+            return
+        texts=dict(zip(names,values))
+        description='pasted sentences'
+        split_default='lines'
     elif source=='Texts loaded in Analyse a word':
         texts=dict(st.session_state.source_texts)
         st.caption(f'{len(texts)} corpora: {", ".join(texts)}.')
@@ -429,9 +424,10 @@ def _render_corpora():
     split=split_default
     if cache is None:
         divisions={'auto':'At sentence punctuation','lines':'One context per line','paragraphs':'One context per paragraph (blank lines between)'}
-        st.session_state.setdefault(f'dv_split_{source}',split_default)
+        split_key=f'dv_split_{source}_{upload_kind}' if source==UPLOAD_SOURCE else f'dv_split_{source}'
+        st.session_state.setdefault(split_key,split_default)
         split=st.selectbox('Divide the text into contexts',list(divisions),format_func=divisions.get,
-                           key=f'dv_split_{source}',
+                           key=split_key,
                            help='Each usage is read inside its context. Sentences are the usual choice; paragraphs give the model more to go on but take longer.')
     restrict=st.text_input('Only contexts containing (optional)',key='dv_restrict',placeholder='For example: lockdown, social distanc*, echo chamber',
                            help='Keep only the contexts that contain at least one of these words or phrases; they need not be seed words. '
@@ -753,7 +749,7 @@ def _render_seed_usages():
                   horizontal=True,key='dv_usage_source')
     found,label=None,''
     if kind=='A table (CSV / TSV)':
-        upload=st.file_uploader('Table of seed sentences',type=['csv','tsv'],key='dv_seed_table',
+        upload=st.file_uploader('Table of seed sentences',type=list(TABLE_FILE_TYPES),key='dv_seed_table',
                                 help='A column **sentence**; optional **start** and **end** give the character position of the usage '
                                      '(from 0, end not included); an optional **corpus** column is kept.')
         forms=st.text_input('Seed word in these sentences',key='dv_seed_table_forms',placeholder='bubble, bubbles',
@@ -761,7 +757,7 @@ def _render_seed_usages():
         if upload is not None and st.button('Add these usages'):
             try:
                 found=seed_usages_from_table(decode_text(upload.getvalue())[0],forms=parse_entries(forms),
-                                             delimiter='\t' if upload.name.endswith('.tsv') else ',',source=f'table {upload.name}')
+                                             delimiter=table_delimiter(upload.name),source=f'table {upload.name}')
             except ValueError as exc:
                 st.error(str(exc))
     else:
@@ -1914,7 +1910,7 @@ def _hand_off(store,words,corpora,mode):
             st.session_state.setdefault('_load_notices',[]).append(
                 ('success',f'Loaded {len(data):,} usages of {", ".join(data.forms)} from Discover. Embed them below, choosing the model under Advanced embedding settings.'))
         # Data & Model offers the same corpora, to load other words from them.
-        raw='Upload raw corpora (.txt)'
+        raw=UPLOAD_SOURCE
         st.session_state['_data_source']=raw
         st.session_state['_source_kind']=raw
         st.session_state['raw_split']='paragraphs'

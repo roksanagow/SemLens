@@ -1,0 +1,1200 @@
+[
+  {
+    "title": "Explore meaning across corpora",
+    "step": "A guided walkthrough",
+    "image": "02-map",
+    "duration": 14,
+    "crop": [
+      350,
+      230,
+      1050,
+      780
+    ],
+    "action": "Follow along with the built-in bubble example.",
+    "captions": [
+      "SemLens helps you compare how words are used across collections of texts.",
+      "This tutorial follows the current app: explore usages, read comparisons, add definitions, annotate senses and save your work."
+    ],
+    "id": "intro"
+  },
+  {
+    "title": "Start SemLens",
+    "step": "01 · Install and open",
+    "image": null,
+    "duration": 18,
+    "action": "Install uv, then run this command in a terminal.",
+    "captions": [
+      "The GitHub Pages guide has installation commands for macOS, Linux and Windows. Start SemLens with the command shown here.",
+      "Keep the terminal open while you work. Installation downloads the app and its dependencies; later starts reuse them."
+    ],
+    "code": "uvx --python 3.12 --from\ngit+https://github.com/roksanagow/SemLens\nsemlens",
+    "id": "install"
+  },
+  {
+    "title": "Try the example",
+    "step": "02 · Start page",
+    "image": "01-start",
+    "duration": 16,
+    "crop": [
+      350,
+      80,
+      1050,
+      850
+    ],
+    "action": "Click Try the example.",
+    "captions": [
+      "The start page offers the example, your own texts, or saved work. Keep Advanced options off while learning the workflow.",
+      "The bubble example opens in Explore with 350 usages and four definitions already embedded. No language-model download is needed."
+    ],
+    "id": "example",
+    "frames": [
+      {
+        "at": 0,
+        "image": "01-cursor-start",
+        "crop": [
+          350,
+          0,
+          1050,
+          820
+        ]
+      },
+      {
+        "at": 9,
+        "image": "02-map",
+        "crop": [
+          350,
+          0,
+          1050,
+          1050
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          480,
+          481
+        ]
+      },
+      {
+        "at": 4,
+        "point": [
+          480,
+          537
+        ]
+      },
+      {
+        "at": 6,
+        "point": [
+          478,
+          601
+        ]
+      },
+      {
+        "at": 9,
+        "point": [
+          476.4,
+          424.8
+        ],
+        "click": true
+      },
+      {
+        "at": 12,
+        "point": [
+          820,
+          246
+        ]
+      },
+      {
+        "at": 16,
+        "point": [
+          740,
+          470
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Use your own texts",
+    "step": "03 · Data & Model",
+    "image": "07-data",
+    "duration": 22,
+    "crop": [
+      350,
+      90,
+      1050,
+      860
+    ],
+    "action": "Enter a target, load usages, then embed them.",
+    "captions": [
+      "Upload files detects TXT, DOCX, CSV and TSV automatically. Enter your target and optional forms. Paste sentences and embedding imports remain separate options.",
+      "Click Load usages and check the concordance. Then embed the usages. The app estimates the model download and computing cost first."
+    ],
+    "id": "data",
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          474.2,
+          361.6
+        ]
+      },
+      {
+        "at": 6,
+        "point": [
+          530,
+          445.6
+        ]
+      },
+      {
+        "at": 9,
+        "point": [
+          600,
+          529.6
+        ]
+      },
+      {
+        "at": 11,
+        "point": [
+          620,
+          682
+        ]
+      },
+      {
+        "at": 17,
+        "point": [
+          434.1,
+          753.6
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Read the shared map",
+    "step": "04 · Explore → Map",
+    "image": "02-map",
+    "duration": 18,
+    "crop": [
+      350,
+      230,
+      1050,
+      780
+    ],
+    "action": "Hover points. Search contexts. Toggle corpora in the legend.",
+    "captions": [
+      "Each point is one usage, coloured by corpus. Hover a point to read the sentence. Plot options contains text search and the coordinate download.",
+      "The map is a two-dimensional view of the model’s representation. Nearby points suggest similar contexts or meanings; inspect their sentences."
+    ],
+    "id": "map",
+    "frames": [
+      {
+        "at": 0,
+        "image": "02-cursor-map",
+        "crop": [
+          360,
+          260,
+          1000,
+          780
+        ]
+      },
+      {
+        "at": 4,
+        "image": "02-cursor-hover",
+        "crop": [
+          360,
+          260,
+          1000,
+          780
+        ]
+      },
+      {
+        "at": 12,
+        "image": "02-cursor-map",
+        "crop": [
+          360,
+          260,
+          1000,
+          780
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "at": 4,
+        "point": [
+          608.92,
+          899.5431249999999
+        ]
+      },
+      {
+        "at": 12,
+        "point": [
+          683,
+          471
+        ]
+      },
+      {
+        "at": 17,
+        "point": [
+          560,
+          377
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Find a pair to investigate",
+    "step": "05 · Explore → Scores",
+    "image": "03-scores",
+    "duration": 18,
+    "crop": [
+      350,
+      180,
+      1050,
+      870
+    ],
+    "action": "Read the AMD heatmap, then open Compare two corpora.",
+    "captions": [
+      "The Scores tab compares every pair of corpora. AMD measures how closely usages find counterparts in the other corpus, averaged in both directions.",
+      "More scores reveals APD, PRT and SAMD. The question-mark help explains each. Scores use the full representation, not the plotted coordinates."
+    ],
+    "id": "scores",
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          968,
+          670
+        ]
+      },
+      {
+        "at": 6,
+        "point": [
+          1220,
+          670
+        ]
+      },
+      {
+        "at": 11,
+        "point": [
+          631,
+          391
+        ]
+      },
+      {
+        "at": 16,
+        "point": [
+          582,
+          1008
+        ]
+      },
+      {
+        "at": 19,
+        "point": [
+          621,
+          239
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Choose two corpora",
+    "step": "06 · Compare two corpora",
+    "image": "04-compare",
+    "duration": 18,
+    "crop": [
+      350,
+      260,
+      1050,
+      700
+    ],
+    "action": "Select From corpus and To corpus.",
+    "captions": [
+      "Choose the two corpora to compare. The directional AMD values show which side finds weaker counterparts in the other.",
+      "Compared with AMD within each corpus gives a reference for the distance. Equal-size sampling is the default; Advanced options reveals its settings."
+    ],
+    "id": "pair",
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          590,
+          449
+        ]
+      },
+      {
+        "at": 6,
+        "point": [
+          1110,
+          449
+        ]
+      },
+      {
+        "at": 10,
+        "point": [
+          790,
+          579
+        ]
+      },
+      {
+        "at": 12,
+        "point": [
+          1180,
+          579
+        ]
+      },
+      {
+        "at": 16,
+        "point": [
+          620,
+          727
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Read the weakest counterparts",
+    "step": "07 · Inspect the usage pairs behind AMD",
+    "image": "05-counterparts",
+    "duration": 18,
+    "crop": [
+      350,
+      250,
+      1050,
+      780
+    ],
+    "action": "Read both sentences in a pair.",
+    "captions": [
+      "Open the AMD inspector. Weakest counterparts lists each usage beside its closest match, ordered from the weakest matches down.",
+      "Search either sentence, or switch to Closest usages to a chosen sentence. Topics, names and different senses can all contribute to a weak match."
+    ],
+    "id": "counterparts",
+    "cursor": [
+      {
+        "at": 3,
+        "point": [
+          570,
+          753
+        ]
+      },
+      {
+        "at": 8,
+        "point": [
+          1090,
+          753
+        ]
+      },
+      {
+        "at": 13,
+        "point": [
+          570,
+          611
+        ]
+      },
+      {
+        "at": 17,
+        "point": [
+          859,
+          383
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Summarise the context words",
+    "step": "08 · Characteristic context words",
+    "image": "06-context-words",
+    "duration": 35,
+    "crop": [
+      350,
+      300,
+      1050,
+      740
+    ],
+    "action": "Choose Characteristic context words, then select a row.",
+    "captions": [
+      "Choose Characteristic context words. TF-IDF downweights widely shared terms across whole usages. For other languages, turn off Ignore common English words.",
+      "The target is excluded, and terms need two distinct contexts. Select burst: six contexts in 1999–2003 and two in 2020–2021.",
+      "Scroll to read those sentences in both corpora. Notice the range of topics. These context words describe recurring language; they do not explain what caused the AMD score."
+    ],
+    "id": "context-words",
+    "frames": [
+      {
+        "at": 0,
+        "image": "06-cursor-before",
+        "crop": [
+          380,
+          0,
+          990,
+          800
+        ]
+      },
+      {
+        "at": 4,
+        "image": "06-cursor-ready",
+        "crop": [
+          380,
+          0,
+          990,
+          800
+        ]
+      },
+      {
+        "at": 13,
+        "image": "06-cursor-selected",
+        "crop": [
+          380,
+          0,
+          990,
+          800
+        ]
+      },
+      {
+        "at": 24,
+        "image": "06-cursor-evidence",
+        "crop": [
+          380,
+          105,
+          990,
+          675
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          1130.0,
+          76.1
+        ]
+      },
+      {
+        "at": 4,
+        "point": [
+          1130.0,
+          76.1
+        ],
+        "click": true
+      },
+      {
+        "at": 10,
+        "point": [
+          415,
+          418.7
+        ]
+      },
+      {
+        "at": 13,
+        "point": [
+          415,
+          418.7
+        ],
+        "click": true
+      },
+      {
+        "at": 22,
+        "point": [
+          1325,
+          690
+        ],
+        "frame": 2
+      },
+      {
+        "at": 24,
+        "point": [
+          1325,
+          690
+        ],
+        "scroll": true,
+        "frame": 2
+      },
+      {
+        "at": 27,
+        "point": [
+          650,
+          170
+        ]
+      },
+      {
+        "at": 31,
+        "point": [
+          700,
+          647
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Write definitions",
+    "step": "09 · Definitions",
+    "image": "08-definitions",
+    "duration": 16,
+    "crop": [
+      350,
+      120,
+      1050,
+      800
+    ],
+    "action": "Enter one definition per line, or edit dictionary entries.",
+    "captions": [
+      "Definitions gives you meaning-related axes. Type definitions, fetch editable Wiktionary entries, or import JSON. The example already includes four.",
+      "After editing, click Create the definitions map. This runs the encoder and may download its model the first time."
+    ],
+    "id": "definitions",
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          590,
+          416
+        ]
+      },
+      {
+        "at": 7,
+        "point": [
+          760,
+          462
+        ]
+      },
+      {
+        "at": 12,
+        "point": [
+          495,
+          615
+        ]
+      },
+      {
+        "at": 16,
+        "point": [
+          650,
+          803
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Read definition distances",
+    "step": "10 · Definition axes",
+    "image": "09-definition-map",
+    "duration": 18,
+    "crop": [
+      350,
+      0,
+      1050,
+      910
+    ],
+    "action": "Choose definitions for the horizontal and vertical axes.",
+    "captions": [
+      "Each axis measures distance to a definition. Smaller values mean closer. Use the selectors to change definitions or show principal components.",
+      "Definition distributions and descriptive statistics compares the groups below the map. These distances are model measurements, not sense probabilities."
+    ],
+    "id": "definition-axes",
+    "frames": [
+      {
+        "at": 0,
+        "image": "09-cursor-axes",
+        "crop": [
+          350,
+          0,
+          1050,
+          910
+        ]
+      },
+      {
+        "at": 4,
+        "image": "09-cursor-options",
+        "crop": [
+          350,
+          0,
+          1050,
+          910
+        ]
+      },
+      {
+        "at": 8,
+        "image": "09-cursor-changed",
+        "crop": [
+          350,
+          0,
+          1050,
+          910
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          1318,
+          48.4
+        ]
+      },
+      {
+        "at": 4,
+        "point": [
+          1318,
+          48.4
+        ],
+        "click": true
+      },
+      {
+        "at": 6,
+        "point": [
+          1080.4,
+          173.3
+        ]
+      },
+      {
+        "at": 8,
+        "point": [
+          1080.4,
+          173.3
+        ],
+        "click": true
+      },
+      {
+        "at": 12,
+        "point": [
+          404,
+          563
+        ]
+      },
+      {
+        "at": 16,
+        "point": [
+          700,
+          879
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Annotate senses",
+    "step": "11 · Annotation",
+    "image": "10-annotation",
+    "duration": 20,
+    "crop": [
+      350,
+      80,
+      1050,
+      880
+    ],
+    "action": "Add a sense, select its button, then click a usage.",
+    "captions": [
+      "In Annotation, add a short sense label. Choose its button and click a point to label that usage. Lasso and the concordance list are also available.",
+      "Read the sentences before labelling a group. Below the plot, Blind annotation hides corpus colours and hover labels. Annotation options enables multiple senses and ratings.",
+      "The financial labels in this tutorial are a small illustration, not a representative annotated sample. SemLens does not assign senses automatically."
+    ],
+    "id": "annotation",
+    "frames": [
+      {
+        "at": 0,
+        "image": "10-cursor-controls",
+        "crop": [
+          370,
+          180,
+          1000,
+          700
+        ]
+      },
+      {
+        "at": 12,
+        "image": "10-cursor-blind-off",
+        "crop": [
+          370,
+          0,
+          1000,
+          890
+        ]
+      },
+      {
+        "at": 17,
+        "image": "10-cursor-blind-on",
+        "crop": [
+          370,
+          0,
+          1000,
+          890
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          560,
+          367
+        ]
+      },
+      {
+        "at": 5,
+        "point": [
+          1161,
+          338
+        ]
+      },
+      {
+        "at": 8,
+        "point": [
+          431,
+          438
+        ]
+      },
+      {
+        "at": 12,
+        "point": [
+          1330,
+          810
+        ],
+        "scroll": true,
+        "frame": 0
+      },
+      {
+        "at": 15,
+        "point": [
+          894,
+          524
+        ]
+      },
+      {
+        "at": 17,
+        "point": [
+          894,
+          524
+        ],
+        "click": true
+      },
+      {
+        "at": 23,
+        "point": [
+          530,
+          656
+        ]
+      },
+      {
+        "at": 28,
+        "point": [
+          587,
+          205
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Inspect your sense counts",
+    "step": "12 · Sense frequencies",
+    "image": "11-frequencies",
+    "duration": 16,
+    "crop": [
+      350,
+      150,
+      1050,
+      830
+    ],
+    "action": "Read the counts and the annotation coverage together.",
+    "captions": [
+      "The sense-frequency table and chart update as you annotate. Percentages describe the annotated usages; partial annotation can give an unrepresentative picture.",
+      "Download the frequency table or the annotations with their source columns. Load previous annotations accepts an annotation CSV or a saved analysis."
+    ],
+    "id": "frequencies",
+    "frames": [
+      {
+        "at": 0,
+        "image": "11-cursor-percent",
+        "crop": [
+          370,
+          60,
+          1000,
+          850
+        ]
+      },
+      {
+        "at": 7,
+        "image": "11-cursor-counts",
+        "crop": [
+          370,
+          60,
+          1000,
+          850
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          575,
+          204
+        ]
+      },
+      {
+        "at": 4,
+        "point": [
+          565,
+          275
+        ]
+      },
+      {
+        "at": 7,
+        "point": [
+          388,
+          124
+        ],
+        "click": true
+      },
+      {
+        "at": 10,
+        "point": [
+          568,
+          205
+        ]
+      },
+      {
+        "at": 14,
+        "point": [
+          535,
+          834
+        ]
+      },
+      {
+        "at": 17,
+        "point": [
+          560,
+          890
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Compare within one sense",
+    "step": "13 · Back to Compare two corpora",
+    "image": "12-sense-filter",
+    "duration": 33,
+    "crop": [
+      350,
+      200,
+      1050,
+      820
+    ],
+    "action": "Change Usages to compare from All usages to a sense.",
+    "captions": [
+      "Start with All usages. This comparison uses fifty usages in each corpus. Once senses are annotated, the Usages to compare control offers labels.",
+      "Open the control and choose Sense: financial. You are asking how the usages you labelled financial compare across these two corpora.",
+      "The eligible counts now show six and three. Scores and usage evidence use this annotated subset. These labels are illustrative; choose All usages to restore the full comparison."
+    ],
+    "id": "sense-filter",
+    "frames": [
+      {
+        "at": 0,
+        "image": "12-sense-all",
+        "crop": [
+          370,
+          285,
+          1000,
+          525
+        ]
+      },
+      {
+        "at": 6,
+        "image": "12-sense-choice",
+        "crop": [
+          370,
+          285,
+          1000,
+          525
+        ]
+      },
+      {
+        "at": 12,
+        "image": "12-sense-filter",
+        "crop": [
+          370,
+          285,
+          1000,
+          525
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          530,
+          533
+        ]
+      },
+      {
+        "at": 6,
+        "point": [
+          1338,
+          533
+        ],
+        "click": true
+      },
+      {
+        "at": 9,
+        "point": [
+          520,
+          617
+        ]
+      },
+      {
+        "at": 12,
+        "point": [
+          520,
+          617
+        ],
+        "click": true
+      },
+      {
+        "at": 17,
+        "point": [
+          660,
+          579
+        ]
+      },
+      {
+        "at": 23,
+        "point": [
+          530,
+          693
+        ]
+      },
+      {
+        "at": 28,
+        "point": [
+          650,
+          533
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Follow a timeline",
+    "step": "14 · Explore → Over time",
+    "image": "14-time",
+    "duration": 16,
+    "crop": [
+      350,
+      120,
+      1050,
+      850
+    ],
+    "action": "Compare periods in their chronological order.",
+    "captions": [
+      "With at least three chronological corpora, Over time shows comparisons along the sequence. Corpus names beginning with years are ordered automatically.",
+      "With dates on individual usages, the Map also offers an Over time view. Inspect the sentences when interpreting a peak or trend."
+    ],
+    "id": "time",
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          489,
+          555
+        ]
+      },
+      {
+        "at": 5,
+        "point": [
+          649,
+          496
+        ]
+      },
+      {
+        "at": 8,
+        "point": [
+          805,
+          618
+        ]
+      },
+      {
+        "at": 11,
+        "point": [
+          966,
+          490
+        ]
+      },
+      {
+        "at": 15,
+        "point": [
+          1123,
+          511
+        ]
+      },
+      {
+        "at": 18,
+        "point": [
+          1280,
+          575
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Discover related words",
+    "step": "15 · Discover related words",
+    "image": "15-discover",
+    "duration": 35,
+    "crop": [
+      350,
+      80,
+      1050,
+      900
+    ],
+    "action": "Read corpora, add seeds, then Find related words.",
+    "captions": [
+      "Discover accepts TXT, DOCX, CSV and TSV through Upload files, just like Analysis. Read the corpora, then add seed words or seed usages.",
+      "Find related words prepares, embeds and ranks a sample after showing the cost. Quick first pass and Sample & embed offer more control.",
+      "In Results, inspect sentences and mark whether they fit. Save & open in SemLens lets you keep the discovery and bring selected words into Analyse a word."
+    ],
+    "id": "discover",
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          474.2,
+          703.3
+        ]
+      },
+      {
+        "at": 8,
+        "point": [
+          620,
+          800
+        ]
+      },
+      {
+        "at": 14,
+        "point": [
+          520,
+          405
+        ]
+      },
+      {
+        "at": 22,
+        "point": [
+          600,
+          463
+        ]
+      },
+      {
+        "at": 29,
+        "point": [
+          600,
+          519
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Save the work",
+    "step": "16 · Save or export this analysis",
+    "image": "13-save",
+    "duration": 22,
+    "crop": [
+      350,
+      180,
+      1050,
+      800
+    ],
+    "action": "Prepare analysis file, then save or download it.",
+    "captions": [
+      "Open Save or export this analysis. Enter a name and click Prepare analysis file. Then choose Save analysis locally or download the portable file.",
+      "Autosave also offers recovery on a later visit. Reopen named work from Open saved work or the Saved analysis data source."
+    ],
+    "id": "save",
+    "frames": [
+      {
+        "at": 0,
+        "image": "13-cursor-prepare",
+        "crop": [
+          370,
+          590,
+          1000,
+          460
+        ]
+      },
+      {
+        "at": 6,
+        "image": "13-cursor-prepared",
+        "crop": [
+          370,
+          590,
+          1000,
+          460
+        ]
+      },
+      {
+        "at": 11,
+        "image": "13-cursor-saved",
+        "crop": [
+          370,
+          590,
+          1000,
+          460
+        ]
+      }
+    ],
+    "cursor": [
+      {
+        "at": 2,
+        "point": [
+          600,
+          741
+        ]
+      },
+      {
+        "at": 6,
+        "point": [
+          476.6,
+          796.5
+        ],
+        "click": true
+      },
+      {
+        "at": 9,
+        "point": [
+          477.9,
+          890.9
+        ]
+      },
+      {
+        "at": 11,
+        "point": [
+          477.9,
+          890.9
+        ],
+        "click": true
+      },
+      {
+        "at": 15,
+        "point": [
+          640,
+          955
+        ]
+      },
+      {
+        "at": 19,
+        "point": [
+          475,
+          1019
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Try it with your research question",
+    "step": "Keep exploring",
+    "image": null,
+    "duration": 12,
+    "action": "Read the usages. Compare the evidence. Keep your interpretation explicit.",
+    "captions": [
+      "The written walkthrough and installation instructions are at roksanagow.github.io/SemLens.",
+      "Start with the example, then bring your own corpora. Every comparison is an invitation to read the language behind it."
+    ],
+    "code": "roksanagow.github.io/SemLens",
+    "id": "outro"
+  }
+]

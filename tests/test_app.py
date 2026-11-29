@@ -309,7 +309,7 @@ def test_ranked_sentence_search_and_independently_scrollable_cells():
 
 def test_theme_and_destination_navigation():
     at,_=seeded_app(2)
-    assert widget(at,'selectbox','Data source').value=='Upload raw corpora (.txt)'
+    assert widget(at,'selectbox','Data source').value=='Upload files'
     assert widget(at,'radio','Theme').value=='Light'
     widget(at,'radio','Theme').set_value('Dark').run()
     widget(at,'button','Continue to Explore').click().run()
@@ -1028,7 +1028,7 @@ def test_first_screen_guides_a_new_user_and_offers_an_example():
     assert guide.proto.expanded
     assert any(e.label=='Glossary' for e in at.sidebar.expander)
     source=widget(at,'selectbox','Data source')
-    assert source.value=='Upload raw corpora (.txt)' and any(option.startswith('Example') for option in source.options)
+    assert source.value=='Upload files' and any(option.startswith('Example') for option in source.options)
     source.set_value(next(option for option in source.options if option.startswith('Example'))).run()
     widget(at,'button','Load the example').click().run()
     assert not at.exception

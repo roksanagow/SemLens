@@ -223,7 +223,8 @@ def render_definitions():
     render_plot(view.data,shown,key='defs',definition_labels=labels,hover_notes=view.hover_notes(),
                 download_columns=view.download_columns(),noun=view.noun)
     render_definition_distribution(view.data,shown,labels)
-    render_comparison(view.data,shown,key='defs',definition_labels=labels,noun=view.noun)
+    from app.annotation_store import get_annotations
+    render_comparison(view.data,shown,key='defs',definition_labels=labels,noun=view.noun,annotations=view.annotations(get_annotations()))
     with st.expander('Definition similarity and correlation',key='definition_heatmaps',on_change='rerun') as panel:
         if panel.open:
             vectors=st.session_state.definition_embeddings.numpy()
