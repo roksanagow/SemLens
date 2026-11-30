@@ -111,6 +111,28 @@ def test_tables_use_custom_columns_and_filename_without_a_corpus_column():
     assert texts == {'texts': 'A bubble.'}
 
 
+def test_general_news_table_selects_targets_but_keeps_full_source_and_stable_ids():
+    content = (b'sentence\tcorpus\tsource_date\tsource_url\n'
+               b'The school opened.\tnews\t2024-01-01\thttps://example.org/1\n'
+               b'A bubble then bubble.\tnews\t2024-02-03\thttps://example.org/2\n'
+               b'The hospital expanded.\tnews\t2024-03-04\thttps://example.org/3\n')
+    item = CorpusInput(read_corpus_file('news.tsv', content), 'news', 'sentence', 'corpus')
+    data, texts = load_corpus_inputs([item], 'bubble', table_options={0: {'time_col': 'source_date'}})
+    assert len(data) == 2 and {u.sentence_id for u in data.usages} == {'1'}
+    assert data.times[0] > 2024 and data.usages[0].metadata['source_url'].endswith('/2')
+    assert texts == combine_texts([item])
+    school, _ = load_corpus_inputs([item], 'school')
+    assert school.usages[0].sentence_id == '0'
+    with pytest.raises(ValueError, match='No sentences containing'):
+        load_corpus_inputs([item], 'missing')
+
+
+def test_general_table_does_not_hide_invalid_explicit_offsets():
+    item = CorpusInput(read_corpus_file('bad.tsv', b'sentence\tstart\tend\nA school.\t2\t\n'), 'news')
+    with pytest.raises(ValueError, match='both start and end'):
+        load_corpus_inputs([item], 'bubble')
+
+
 def test_combined_files_enforce_the_corpus_limit():
     items = [CorpusInput(read_corpus_file(f'{i}.txt', b'A bubble.'), str(i)) for i in range(11)]
     with pytest.raises(ValueError, match='10'):

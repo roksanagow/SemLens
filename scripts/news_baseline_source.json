@@ -1,0 +1,19 @@
+{
+  "release": "eng_news_2024_1M",
+  "url": "https://downloads.wortschatz-leipzig.de/corpora/eng_news_2024_1M.tar.gz",
+  "sha256": "8f1d4d07b9771f8a7fc219ad587d5382eabf5009ef563f1bc4c12a467a8e3a97",
+  "bytes": 288362970,
+  "attribution": "Leipzig Corpora Collection, Leipzig University: English news 2024, one million sentences.",
+  "homepage": "https://wortschatz.uni-leipzig.de/en/download/English",
+  "terms_url": "https://wortschatz.uni-leipzig.de/en/usage",
+  "license_note": "No licence text is included in the source archive. Retain attribution and consult the provider's terms before redistributing the news text. The repository distributes the preparation recipe, not the corpus.",
+  "date_kind": "source date; publication versus collection not established",
+  "language_model": {
+    "url": "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz",
+    "sha256": "8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83",
+    "bytes": 938013,
+    "license": "CC-BY-SA-3.0",
+    "attribution": "fastText language identification model, Facebook AI Research (Joulin et al.).",
+    "documentation": "https://fasttext.cc/docs/en/language-identification.html"
+  }
+}

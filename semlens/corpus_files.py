@@ -138,9 +138,9 @@ def load_corpus_inputs(inputs: list[CorpusInput], word: str, *, forms=None, spli
     raw = [item for item in inputs if item.file.table is None]
     texts = combine_texts(raw) if raw else {}
     usages, order, time_labels = [], [], []
+    pattern = occurrence_pattern(word, forms, match_case=match_case)
     if raw:
         records = corpus_sentences(texts, split=split)
-        pattern = occurrence_pattern(word, forms, match_case=match_case)
         matching = [record for record in records if pattern.search(record.sentence)]
         if matching:
             data = select_usages(matching, word, forms, match_case=match_case)
@@ -157,9 +157,27 @@ def load_corpus_inputs(inputs: list[CorpusInput], word: str, *, forms=None, spli
             while corpus_col in frame:
                 corpus_col += '_'
             frame[corpus_col] = item.corpus
-        # A row's fallback identity must not collide with a row in another file.
-        if len(inputs) > 1 and 'sentence_id' not in frame:
-            frame['sentence_id'] = [f'{item.file.name}:{row}' for row in range(len(frame))]
+        # Assign identities before filtering, so a sentence keeps its identity
+        # when a different target is selected from the same general corpus.
+        if 'sentence_id' not in frame:
+            prefix = f'{item.file.name}:' if len(inputs) > 1 else ''
+            frame['sentence_id'] = [f'{prefix}{row}' for row in range(len(frame))]
+        use_periods = bool(options.get('time_col') and options.get('periods'))
+        if not use_periods:
+            # Keep the complete source for subsequent words and frequency
+            # denominators, including sentences without the current target.
+            for name, values in frame.groupby(corpus_col, sort=False)[item.text_col]:
+                text = '\n\n'.join(value for value in values if value.strip())
+                texts[str(name)] = '\n\n'.join(filter(None, [texts.get(str(name), ''), text]))
+        matching = frame[item.text_col].map(lambda text: bool(pattern.search(text)))
+        # Explicit usage rows remain strict: malformed offsets must still be
+        # reported, and an explicit span may identify a non-literal target.
+        for column in (options.get('start_col', 'start'), options.get('end_col', 'end')):
+            if column in frame:
+                matching |= frame[column].ne('')
+        frame = frame.loc[matching]
+        if frame.empty:
+            continue
         try:
             data = load_from_csv(io.StringIO(frame.to_csv(index=False)), word, sentence_col=item.text_col,
                                  corpus_col=corpus_col, forms=forms, match_case=match_case, **options)
@@ -169,13 +187,17 @@ def load_corpus_inputs(inputs: list[CorpusInput], word: str, *, forms=None, spli
         order.extend(data.corpus_labels)
         if data.time_label:
             time_labels.append(data.time_label)
-        # Multiple target occurrences in one table row are still one context.
-        seen = set()
-        for usage in data.usages:
-            identity = (usage.corpus, usage.sentence_id, usage.sentence)
-            if identity not in seen:
-                texts[usage.corpus] = '\n\n'.join(filter(None, [texts.get(usage.corpus, ''), usage.sentence]))
-                seen.add(identity)
+        if use_periods:
+            # Period labels are assigned by the usage loader. Multiple target
+            # occurrences in one row still contribute only one context.
+            seen, groups = set(), {}
+            for usage in data.usages:
+                identity = (usage.corpus, usage.sentence_id, usage.sentence)
+                if identity not in seen:
+                    groups.setdefault(usage.corpus, []).append(usage.sentence)
+                    seen.add(identity)
+            for name, sentences in groups.items():
+                texts[name] = '\n\n'.join(filter(None, [texts.get(name, ''), '\n\n'.join(sentences)]))
     validate_corpus_names(list(texts))
     if not usages:
         raise ValueError(f'No sentences containing {word!r} found. Add other forms if needed.')

@@ -118,6 +118,40 @@ Results has four tabs: **Ranking**, **Map**, **Read usages** and **Save & open i
 
 How the method was chosen: on the 350 Guardian *bubble* articles, seeding part of a known group (currencies, months, family terms, foods) and checking whether the rest came up in the top 20, target-word embeddings from layer 8 found 3/3, 7/7, 8/8 and 7/8; masked-target embeddings found 1/3, 7/7, 7/8 and 0/8; static PPMI 2/3, 2/7, 1/8 and 0/8. With seeds from one word, target-word embeddings favour words spelled like it, hence the spelling notes and the background correction.
 
+## English news reference corpus
+
+A reproducible reference corpus can be prepared from the Leipzig Corpora Collection's **English news 2024** release. The default file has **100,000 sentences**; an optional **300,000-sentence** file contains the smaller sample and additional sentences. These are broad news references, not balanced samples of all English. Load one size alongside your own corpus.
+
+To prepare the files from this repository:
+
+```bash
+python -m pip install fasttext==0.9.3
+python scripts/build_news_baseline.py
+```
+
+Only preparation needs fastText; using the TSV files needs no additional packages. The builder downloads a pinned 288 MB source archive and a 938 KB language-identification model, verifies their SHA-256 checksums, and processes the data through a temporary SQLite database. Allow at least 2 GB of free disk during preparation. It does not compute embeddings. A completed run is verified and reused; `--offline` rebuilds from cached downloads when no completed manifest exists. Different settings require a different `--output` folder.
+
+Files are written to `.semlens/datasets/news_baseline/`, outside version control:
+
+| File | Use |
+| --- | --- |
+| `news_reference_100k.tsv` | Default corpus to upload |
+| `news_reference_300k.tsv` | Larger alternative when target words have few examples |
+| `*_sources.tsv` | All source links, including alternative sources for duplicate sentences |
+| `*_word_counts.tsv`, `*_domains.tsv` | Surface-form frequencies and source distribution |
+| `*_review.tsv`, `*_near_duplicates.tsv` | Random quality-review sample and punctuation-variant candidates |
+| `manifest.json`, `quality_report.json`, `source.json`, `READ_ME.txt` | Checksums, preparation settings, coverage, attribution and instructions |
+
+In **Data & Model**, upload the 100k TSV, choose a target word, and set **Usage selection options → Maximum usages per corpus** to **500** before loading and embedding. Rows without that word are skipped; the whole source text is retained for other words. For **Discover related words**, use the same TSV, initially use a shortlist, and inspect the total sample cost before embedding. The 100k and 300k versions overlap: use one as the reference, not both as independent corpora.
+
+Sampling uses seed 42 over the whole eligible pool, with at most 5% of each sample assigned to any one source hostname. It removes case/whitespace-normalised duplicates, obvious boilerplate and markup, sentences outside 5–120 words, and confidently non-English text. Spelling and punctuation are preserved. There is no selection by topic or target word. The source cap uses a representative source for sentences with multiple sources; it does not group sites by publisher ownership. Punctuation-variant candidates are reported for inspection, not automatically removed.
+
+`source_date` preserves the upstream source date; **publication versus collection date has not been established**. Select it explicitly under **Usage times** if useful. Dates stay blank when linked sources disagree or have missing/invalid dates, while all original dates remain in `*_sources.tsv`. Analyse a word retains metadata; Discover currently uses the text without those per-sentence dates.
+
+The source archive does not include a licence statement. The builder records attribution and the [Leipzig terms](https://wortschatz.uni-leipzig.de/en/usage); consult those terms before redistributing the news text. The repository contains the preparation recipe, not the corpus. The language-identification model is documented and attributed in `source.json` ([fastText](https://fasttext.cc/docs/en/language-identification.html)).
+
+To check the generated files through both SemLens workflows, run `python scripts/validate_news_baseline.py`. Add `--embed-pilot` to time 32 usages with an already cached XL-LEXEME model on CPU; this never downloads a model. The results are saved in `validation.json`. The pinned default build contains 1,960,412 words across 2,212 source hostnames in the 100k version, and 5,882,697 words across 2,505 hostnames in the 300k version. Some promotional wording, financial reporting templates and imperfect sentence boundaries remain; inspect the supplied review samples when judging suitability for a particular study.
+
 ## Inputs and target identification
 
 Supported inputs:
