@@ -24,7 +24,7 @@ from semlens.data_loading import load_from_csv
 from semlens.embeddings import embedded_usages_from_precomputed
 from semlens.spaces import project_to_definition_space
 
-INSTALL_URL = 'https://roksanagow.github.io/SemLens/#get-started'
+INSTALL_URL = 'https://roksanagoworek.com/SemLens/#start'
 REPOSITORY_URL = 'https://github.com/roksanagow/SemLens'
 DWUG_URL = 'https://zenodo.org/records/7387261'
 PERIODS = ('1810-1860', '1960-2010')

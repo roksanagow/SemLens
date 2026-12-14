@@ -1,5 +1,7 @@
 # SemLens
 
+> **Try it online:** the [SemLens demo](https://semlens.streamlit.app/) runs in your browser with a few prepared words, no installation needed.
+>
 > **New here?** The [SemLens page](https://roksanagow.github.io/SemLens/) walks through setup and the tool with screenshots.
 >
 > Problems or questions? Email Roksana Goworek at [r.goworek@qmul.ac.uk](mailto:r.goworek@qmul.ac.uk) or [open an issue](https://github.com/roksanagow/SemLens/issues).
