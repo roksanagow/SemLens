@@ -14,7 +14,8 @@ def apply_theme():
     help_popup_top,help_popup_bottom=('#25332f','#18232a') if dark else ('#ffffff','#f0f7f3')
     help_shadow='#0005' if dark else '#17203320'
     # Page tabs: the open tab a shade darker than the bar; hover in between.
-    tab_open,tab_hover=('#11161f','#161c28') if dark else ('#e2e8f0','#e9eef4')
+    # The open page tab: clearly darker than the bar, with an inset shadow so that it looks pressed in.
+    tab_open,tab_hover,tab_press=('#0a0e15','#141a25','#000000c0') if dark else ('#cbd5e1','#e2e8f0','#0f172a59')
     placeholder='#6b7280' if dark else '#9ca3af'
     st.html(f'''<style>
     :root {{ --sl-bg:{bg}; --sl-surface:{surface}; --sl-text:{text}; --sl-border:{border}; }}
@@ -94,7 +95,7 @@ def apply_theme():
     .stApp [data-testid="stCaptionContainer"] p {{ opacity:.8; }}
     .stApp mark {{ background:#fde68a; color:#172033; }}
     /* Page tabs: one continuous bar across the top of the page, divided into tabs;
-       the open tab is a shade darker. */
+       the open tab is darker and pressed in. */
     .st-key-workspace_tabs, .st-key-dv_step_tabs {{ margin-bottom:6px; }}
     :is(.st-key-workspace_tabs,.st-key-dv_step_tabs) [data-baseweb="button-group"] {{
         gap:0 !important; border:1px solid {border}; background:{surface}; }}
@@ -103,7 +104,8 @@ def apply_theme():
         background:{surface} !important; color:{text} !important; box-shadow:none !important; }}
     :is(.st-key-workspace_tabs,.st-key-dv_step_tabs) button:first-child {{ border-left:none !important; }}
     :is(.st-key-workspace_tabs,.st-key-dv_step_tabs) button:hover {{ background:{tab_hover} !important; }}
-    :is(.st-key-workspace_tabs,.st-key-dv_step_tabs) button[kind="segmented_controlActive"] {{ background:{tab_open} !important; }}
+    :is(.st-key-workspace_tabs,.st-key-dv_step_tabs) button[kind="segmented_controlActive"] {{
+        background:{tab_open} !important; box-shadow:inset 0 2px 5px {tab_press},inset 0 1px 1px {tab_press} !important; }}
     :is(.st-key-workspace_tabs,.st-key-dv_step_tabs) button p {{ color:{text} !important; }}
     :is(.st-key-workspace_tabs,.st-key-dv_step_tabs) button[kind="segmented_controlActive"] p {{ font-weight:600; }}
     :is(.st-key-workspace_tabs,.st-key-dv_step_tabs) button:focus-visible {{ outline:2px solid {text}; outline-offset:-3px; }}
