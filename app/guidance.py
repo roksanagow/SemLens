@@ -81,8 +81,11 @@ def render_start_page():
     with left.container(border=True, key='start_analyse'):
         st.markdown('#### Analyse a word')
         st.caption('How one word, or a few, are used in each corpus: maps of the usages, scores, definitions and your own annotation.')
-        st.button('Try the example', type='primary', icon=':material/play_arrow:', on_click=_try_example, key='start_example',
-                  help='350 sentences with *bubble* from the Guardian, 1999–2026, already embedded: it opens at once in Explore.')
+        from app.ui_data import EXAMPLE_PATH
+        # The example's text is kept out of the repository (see .gitignore), so a fresh checkout has none.
+        if EXAMPLE_PATH.is_file():
+            st.button('Try the example', type='primary', icon=':material/play_arrow:', on_click=_try_example, key='start_example',
+                      help='350 sentences with *bubble* from the Guardian, 1999–2026, already embedded: it opens at once in Explore.')
         st.button('Use my own texts', icon=':material/upload_file:', on_click=_go_analyse, args=('Data & Model', UPLOAD_SOURCE),
                   key='start_own', help='Upload TXT, DOCX, CSV or TSV files, or paste sentences.')
         st.button('Open saved work', icon=':material/folder_open:', on_click=_go_analyse, args=('Data & Model', 'Saved analysis'),

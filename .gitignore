@@ -40,3 +40,17 @@ Thumbs.db
 # Presentation screenshots
 docs/talk/screenshots/
 docs/talk/*.pptx
+docs/talk/llcd2026
+
+# Online demo data built from DWUG EN, whose terms prohibit redistribution (see scripts/build_demo_data.py)
+demo/data/
+
+# Guardian article text, collected with an Open Platform developer key: kept locally, not redistributed
+# (see docs/guardian-collection.md). The example's embeddings are computed from it.
+app/data/bubble_usages.csv
+app/data/bubble_embeddings.npz
+testing_texts/bubble_usages.csv
+docs/talk/draft_senses.csv
+
+# Presentation material (talks, slides, captions, screenshots): kept locally
+docs/talk/

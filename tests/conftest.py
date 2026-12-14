@@ -24,3 +24,18 @@ def separate_settings(tmp_path_factory, monkeypatch):
     storage = tmp_path_factory.mktemp('storage')
     monkeypatch.setattr(ui_data, 'STORAGE', storage)
     monkeypatch.setattr(discover, 'DISCOVER_ROOT', storage / 'discover')
+
+
+def pytest_collection_modifyitems(items):
+    """Tests marked needs_example run only where the example's text exists: it is kept locally, not in the repository."""
+    from app.ui_data import EXAMPLE_PATH
+    if EXAMPLE_PATH.is_file():
+        return
+    skip = pytest.mark.skip(reason='the example text (app/data/bubble_usages.csv) is kept locally, not in the repository')
+    for item in items:
+        if 'needs_example' in item.keywords:
+            item.add_marker(skip)
+
+
+def pytest_configure(config):
+    config.addinivalue_line('markers', 'needs_example: needs the example text, which is kept locally, not in the repository')

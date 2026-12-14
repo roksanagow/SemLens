@@ -1,3 +1,4 @@
+import pytest
 """The start page, the status line, autosave and continuing, warnings before work is replaced, and the packaged example."""
 import json
 import os
@@ -49,6 +50,7 @@ def slots():
 
 # --- Start page ------------------------------------------------------------------------------------------
 
+@pytest.mark.needs_example
 def test_the_start_page_opens_on_the_first_visit_only():
     preferences.PREFERENCES_FILE.unlink()
     at = AppTest.from_file('app/app.py', default_timeout=60).run()
@@ -65,6 +67,7 @@ def test_the_start_page_opens_on_the_first_visit_only():
     assert not any(t.value == 'Welcome to SemLens' for t in later.title) and not later.exception
 
 
+@pytest.mark.needs_example
 def test_the_example_opens_at_once_in_explore_without_a_model():
     preferences.PREFERENCES_FILE.unlink()
     at = AppTest.from_file('app/app.py', default_timeout=60).run()
@@ -92,6 +95,7 @@ def test_the_start_page_choices_lead_to_the_right_places():
         assert not any(t.value == 'Welcome to SemLens' for t in at.title)
 
 
+@pytest.mark.needs_example
 def test_the_packaged_example_embeddings_match_its_sentences():
     from app.ui_data import EXAMPLE_PATH, EXAMPLE_VECTORS, _example_embeddings
     from semlens.data_loading import load_from_csv

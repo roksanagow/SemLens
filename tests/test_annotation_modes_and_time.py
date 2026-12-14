@@ -350,6 +350,7 @@ def test_switching_off_several_senses_asks_before_dropping_any():
     assert widget(at, 'checkbox', 'Allow several senses per usage').value is False
 
 
+@pytest.mark.needs_example
 def test_example_data_loads_with_its_dates_as_times():
     at = AppTest.from_file('app/app.py', default_timeout=60).run()
     source = widget(at, 'selectbox', 'Data source')
