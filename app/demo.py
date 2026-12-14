@@ -34,10 +34,10 @@ ABOUT_DATA = ('Each word has about 100 usages from each of two periods of Americ
               f'[DWUG EN]({DWUG_URL}) dataset (Schlechtweg et al., 2021), already embedded with XL-LEXEME, SemLens’s default model.')
 NOTHING_KEPT = ('Nothing you do here is kept after you close the page. To keep your annotations, download them under '
                 '**Review and export annotations** in Annotation; you can load that file again later.')
-# The first thing a visitor reads, above everything else on the start page.
-DISCLAIMER = ('**This is only a demo**, with a few words prepared in advance. To use SemLens on your own texts, with other '
-              f'language models or your own definitions, or to discover related words, [install it on your computer]({INSTALL_URL}). '
-              'It is free.')
+# The first thing a visitor reads: a pop-up over the start page, shown once per visit.
+DISCLAIMER = ('A few words are prepared in advance, so that you can try SemLens without installing anything. '
+              'To use it on your own texts, with other language models or your own definitions, or to discover related words, '
+              'install it on your computer. It is free.')
 INSTALLED_ONLY = ('Your own texts, other models, your own definitions and **Discover related words** are in the installed '
                   f'version, which runs on your computer: [how to install SemLens]({INSTALL_URL}).')
 
@@ -204,23 +204,40 @@ def _start_with(word):
         st.session_state.workspace = 'Data & Model'
 
 
+def _notice_seen():
+    st.session_state['_demo_notice_seen'] = True
+
+
+@st.dialog('This is only a demo', width='medium', on_dismiss=_notice_seen)
+def _demo_notice():
+    st.write(DISCLAIMER)
+    with st.container(horizontal=True):
+        if st.button('Try the demo', type='primary', icon=':material/play_arrow:', key='demo_notice_close'):
+            _notice_seen()
+            st.rerun()
+        st.link_button('How to install SemLens', INSTALL_URL, icon=':material/download:')
+
+
 def render_demo_start_page():
     from app.guidance import ABOUT
+    if not st.session_state.get('_demo_notice_seen'):
+        _demo_notice()
     st.title('SemLens: try it online')
-    st.info(DISCLAIMER, icon=':material/info:')
     st.write(ABOUT)
     if not available():
         st.error('The demo data is missing: build it with `scripts/build_gutenberg_demo.py` or `scripts/build_demo_data.py`.')
         return
     st.markdown(about()['about'])
-    first = about()['start_words'][0]
+    start = about()['start_words']
     with st.container(border=True, key='demo_start'):
         st.markdown('#### Start with a word')
         st.caption('Each opens in Explore, with both periods in one map.')
         with st.container(horizontal=True):
-            for word in about()['start_words']:
-                st.button(word, on_click=_start_with, args=(word,), key=f'demo_start_{word}', type='primary' if word == first else 'secondary')
-            st.button(about()['all_label'], icon=':material/list:', on_click=_start_with, args=(None,), key='demo_start_all', type='tertiary')
+            for word in start:
+                st.button(word, on_click=_start_with, args=(word,), key=f'demo_start_{word}', type='primary' if word == start[0] else 'secondary')
+            # A link to the full list, unless every word already has its button.
+            if len(start) < len(demo_words()):
+                st.button(about()['all_label'], icon=':material/list:', on_click=_start_with, args=(None,), key='demo_start_all', type='tertiary')
     st.caption(NOTHING_KEPT)
 
 

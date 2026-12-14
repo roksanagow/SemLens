@@ -265,7 +265,7 @@ def main():
                   "authors born 1855–1890. The usages are already embedded with XL-LEXEME, SemLens’s default model."),
         "hint": ("*car* and *machine* gained new senses with motor cars, aeroplanes and machine guns. *awful* and *nice* are classic "
                  "examples of meaning change: do these books show it? *gas* means gas lighting in both periods: petrol is still rare."),
-        "start_words": ["car", "gas", "nice"],
+        "start_words": list(WORDS),  # few enough for a button each
         "all_label": f"All {len(WORDS)} words",
         "sidebar": f"{len(WORDS)} English words in public-domain fiction",
         "human_senses": False,

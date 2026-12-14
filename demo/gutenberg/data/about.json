@@ -3,7 +3,9 @@
  "hint": "*car* and *machine* gained new senses with motor cars, aeroplanes and machine guns. *awful* and *nice* are classic examples of meaning change: do these books show it? *gas* means gas lighting in both periods: petrol is still rare.",
  "start_words": [
   "car",
+  "machine",
   "gas",
+  "awful",
   "nice"
  ],
  "all_label": "All 5 words",
