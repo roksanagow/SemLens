@@ -350,7 +350,6 @@ def test_switching_off_several_senses_asks_before_dropping_any():
     assert widget(at, 'checkbox', 'Allow several senses per usage').value is False
 
 
-@pytest.mark.needs_example
 def test_example_data_loads_with_its_dates_as_times():
     at = AppTest.from_file('app/app.py', default_timeout=60).run()
     source = widget(at, 'selectbox', 'Data source')
@@ -358,7 +357,7 @@ def test_example_data_loads_with_its_dates_as_times():
     widget(at, 'button', 'Load the example').click().run()
     assert not at.exception
     data = at.session_state['target_word_data']
-    assert data.time_label == 'date' and all(t is not None for t in data.times) and len(data.corpus_labels) == 7
+    assert data.time_label == 'published' and all(t is not None for t in data.times) and len(data.corpus_labels) == 4
 
 
 def test_list_edits_in_every_annotation_mode():

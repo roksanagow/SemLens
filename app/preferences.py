@@ -15,7 +15,7 @@ import os
 import tempfile
 from pathlib import Path
 import streamlit as st
-from app.paths import STORAGE
+from app.paths import DEMO,STORAGE
 from app.ui_data import MODEL_PRESETS
 from app.discover import MODELS as DISCOVER_MODELS
 
@@ -147,7 +147,8 @@ def apply_preferences():
     """At the start of every run: load the file once per session, keep the values alive, fill in defaults."""
     if not st.session_state.get('_preferences_loaded'):
         st.session_state['_preferences_loaded']=True
-        loaded=read_preferences()
+        # The online demo remembers nothing: every visit starts from the defaults.
+        loaded={} if DEMO else read_preferences()
         for key,value in loaded.items():
             st.session_state[key]=value
         st.session_state['_preferences_written']=json.dumps(loaded,sort_keys=True)
@@ -160,6 +161,8 @@ def apply_preferences():
 
 def save_preferences():
     """Write the settings when they differ from the file. Called at the start and the end of each run."""
+    if DEMO:
+        return
     values={}
     for key in _saved_keys():
         value=st.session_state[key]
@@ -202,6 +205,8 @@ def _restore_defaults():
 
 def render_preferences_note():
     """A line in the sidebar saying settings are remembered, with a way back to the defaults."""
+    if DEMO:
+        return
     with st.expander('Remembered settings'):
         st.caption('Display, comparison, model and Discover settings are remembered on this computer for next time. '
                    'Words, corpora, seeds and annotations are not: save an analysis, or a discovery, to keep those.')

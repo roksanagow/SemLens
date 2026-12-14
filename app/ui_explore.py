@@ -31,6 +31,11 @@ def _lda(array,labels,order,features):
     return lda_projection(array,labels,feature_names=features,corpus_order=order)
 
 
+def _distance_title(definition):
+    """Axis title for a definition axis, short enough to fit under the plot (the full text is in the definitions table)."""
+    return 'Distance to: '+textwrap.shorten(definition,width=80,placeholder='…')
+
+
 @st.cache_data(show_spinner=False,max_entries=24)
 def _pca_axes(array,anchors=None):
     if len(array)==1:
@@ -264,14 +269,16 @@ def render_plot(data,embeddings,*,key,definition_labels=None,annotation=False,an
         if method=='Definition axes':
             options_axes=[f'Definition {i+1}: {label}' for i,label in enumerate(definition_labels)]+['PC1','PC2']
             c1,c2=st.columns(2)
-            x_choice=c1.selectbox('Horizontal axis',options_axes,index=0,key=f'{key}_x')
-            y_choice=c2.selectbox('Vertical axis',options_axes,index=1,key=f'{key}_y')
+            # The online demo suggests two axes when it creates a map (app/demo.py); otherwise the first two definitions.
+            first,second=st.session_state.get(f'{key}_axes_default',(0,1))
+            x_choice=c1.selectbox('Horizontal axis',options_axes,index=first if first<len(options_axes) else 0,key=f'{key}_x')
+            y_choice=c2.selectbox('Vertical axis',options_axes,index=second if second<len(options_axes) else 1,key=f'{key}_y')
             pcs,anchor_pcs=_pca_axes(x,anchors) if any(choice in {'PC1','PC2'} for choice in (x_choice,y_choice)) else (None,None)
             def axis(choice,array,pc_array):
                 if choice in {'PC1','PC2'}:
                     return pc_array[:,int(choice[-1])-1],_pca_axis_labels(x,' of definition space')[int(choice[-1])-1]
                 index=options_axes.index(choice)
-                return array[:,index],f'Distance to: {definition_labels[index]}'
+                return array[:,index],_distance_title(definition_labels[index])
             xx,xlabel=axis(x_choice,x,pcs)
             yy,ylabel=axis(y_choice,x,pcs)
             coords=np.column_stack([xx,yy])
@@ -290,7 +297,7 @@ def render_plot(data,embeddings,*,key,definition_labels=None,annotation=False,an
             else:
                 k=choices.index(y_choice)-2
                 yy=x[:,k]
-                ylabel=f'Distance to: {definition_labels[k]}'
+                ylabel=_distance_title(definition_labels[k])
             xx=times+(_spread_times(times) if settings.get('jitter') else 0)
             coords=np.column_stack([xx,yy])
             axes=(data.time_label or 'Time',ylabel)

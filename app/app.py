@@ -18,6 +18,7 @@ from app.presentation import apply_theme,page_tabs
 from app.components.corpus_visibility import sync_corpus_visibility
 from app.preferences import apply_preferences,render_preferences_note,save_preferences
 from app.autosave import autosave
+from app.paths import DEMO
 from app.guidance import (open_start_page_once,open_start_page,close_start_page,start_page_open,render_start_page,
                           render_analysis_status,render_recovery_offer,PAGES)
 
@@ -28,6 +29,9 @@ st.set_page_config(page_title='SemLens',page_icon='🔍',layout='wide')
 apply_preferences()
 init_state()
 st.session_state.setdefault('section',SECTIONS[0])
+if DEMO:
+    # The online demo is Analyse a word only; Discover is in the installed version.
+    st.session_state.section=SECTIONS[0]
 # The workspace is drawn only in Analyse a word: re-saved every run, so that a
 # visit to Discover does not reset it (Streamlit forgets the value of a widget that is not drawn).
 # The same for the open second-level tab of Explore and of Discover's Results.
@@ -48,13 +52,18 @@ def finish_run():
 
 with st.sidebar:
     st.title('🔍 SemLens')
-    st.caption('Explore meaning across corpora')
+    st.caption('Online demo' if DEMO else 'Explore meaning across corpora')
     st.button('Start page',icon=':material/home:',type='tertiary',on_click=open_start_page,key='open_start_page',
               help='What SemLens does, and where to start: the example, your own texts or saved work.')
-    section=st.radio('Section',SECTIONS,key='section',on_change=close_start_page,
-                     help='**Analyse a word**: how one word, or a few, are used in each corpus.\n\n'
-                          '**Discover related words**: find the words used like a set of seed words or seed usages, in each corpus, '
-                          'then open the ones you choose in Analyse a word.')
+    if DEMO:
+        from app.demo import render_demo_sidebar_note
+        render_demo_sidebar_note()
+        section=SECTIONS[0]
+    else:
+        section=st.radio('Section',SECTIONS,key='section',on_change=close_start_page,
+                         help='**Analyse a word**: how one word, or a few, are used in each corpus.\n\n'
+                              '**Discover related words**: find the words used like a set of seed words or seed usages, in each corpus, '
+                              'then open the ones you choose in Analyse a word.')
     st.radio('Theme',['Light','Dark'],horizontal=True,key='theme_mode')
     if not start_page_open():
         st.toggle('Advanced options',key='advanced_options',help=ADVANCED_HELP)
@@ -77,6 +86,8 @@ if section=='Discover related words':
     st.stop()
 
 with st.sidebar:
+    # The demo's tour is drawn here at the end of the run, once this run's clicks have been applied.
+    tour_slot=st.empty() if DEMO else None
     data=st.session_state.target_word_data
     if data is not None:
         st.write(f'**{data.word}** · {len(data):,} usages')
@@ -111,13 +122,17 @@ def go_to_page(destination):
 
 # Render one workspace at a time: annotation actions do not recompute hidden plots.
 pages=PAGES
-page=page_tabs('Workspace',pages,'workspace')
+# The demo's first workspace chooses one of its words instead of loading data and a model.
+page=page_tabs('Workspace',pages,'workspace',format_func=(lambda p:'Choose a word' if p=='Data & Model' else p) if DEMO else str)
 render_analysis_status(page,go_to_page)
 if page!='Data & Model':
     # Data & Model shows them under its load buttons, where the user just clicked.
     show_load_notices()
 render_recovery_offer()
-if page=='Data & Model':
+if page=='Data & Model' and DEMO:
+    from app.demo import render_choose_word
+    render_choose_word()
+elif page=='Data & Model':
     render_data()
 elif page=='Explore':
     render_full_space()
@@ -126,11 +141,16 @@ elif page=='Definitions':
 else:
     render_annotations()
 
-render_save_analysis()
+if not DEMO:
+    # The demo keeps nothing; annotations leave as a CSV from Annotation.
+    render_save_analysis()
 
 destination=pages[(pages.index(page)+1)%len(pages)]
-label=f'Continue to {destination}' if page!=pages[-1] else 'Return to Data & Model'
+label=f'Continue to {destination}' if page!=pages[-1] else ('Choose another word' if DEMO else 'Return to Data & Model')
 with st.container(horizontal=True,horizontal_alignment='right',key='page_continue'):
     st.button(label,icon=':material/arrow_forward:',on_click=go_to_page,args=(destination,))
 
+if DEMO:
+    from app.demo import render_tour
+    render_tour(tour_slot)
 finish_run()

@@ -11,6 +11,7 @@ from semlens.definitions import format_definitions,fetch_wiktionary_entries,embe
 from semlens.spaces import project_to_definition_space
 from semlens.embeddings import mark_target
 from app.common import get_model
+from app.paths import DEMO
 from app.costs import model_is_downloaded
 from app.state import reset_downstream_of
 from app.ui_explore import render_plot,render_comparison,render_definition_distribution
@@ -63,12 +64,13 @@ def definition_heatmap(matrix,labels,title):
 
 def render_definitions():
     st.header('Definitions')
-    st.caption('Write the senses you expect the word to have as short definitions, one per line, or fetch them from a dictionary and edit them. '
-               'The language model reads each definition, and every usage is then described by how far it is from each one. '
+    st.caption(('Choose the senses you expect the word to have from the definitions below. ' if DEMO else
+                'Write the senses you expect the word to have as short definitions, one per line, or fetch them from a dictionary and edit them. ')
+               +'The language model reads each definition, and every usage is then described by how far it is from each one. '
                'The definitions are your hypotheses: change them and create the space again as often as you like.')
     eu=st.session_state.embedded_usages
     if eu is None:
-        st.info('Load data and embed usages first.')
+        st.info('Open a word in Choose a word first.' if DEMO else 'Load data and embed usages first.')
         return
     data=st.session_state.target_word_data
     render_grouping_controls(data,'definitions')
@@ -76,6 +78,50 @@ def render_definitions():
     if several:
         st.caption('With different words, one set of definitions serves as shared axes for all of them. By default each definition is read '
                    'on its own, as a whole sentence (Definition only, Whole input under Advanced definition settings), so it is not tied to one word.')
+    if DEMO:
+        from app.demo import render_prepared_definitions
+        raw=render_prepared_definitions()
+    else:
+        raw=_definition_inputs(data,eu,several)
+    space=st.session_state.def_space_all
+    if space is None:
+        return
+    if raw!=st.session_state.definitions_raw:
+        st.caption('The plots use the last definitions map. Click **Create the definitions map** to apply your edits.')
+    labels=[s.split(': ',1)[-1] if ': ' in s else s for s in st.session_state.definitions_formatted]
+    st.divider()
+    st.caption('Each coordinate is cosine distance to a definition. Smaller values mean closer to that definition.')
+    view=current_view(data)
+    shown=view.embeddings(space)
+    render_plot(view.data,shown,key='defs',definition_labels=labels,hover_notes=view.hover_notes(),
+                download_columns=view.download_columns(),noun=view.noun)
+    render_definition_distribution(view.data,shown,labels)
+    from app.annotation_store import get_annotations
+    render_comparison(view.data,shown,key='defs',definition_labels=labels,noun=view.noun,annotations=view.annotations(get_annotations()))
+    with st.expander('Definition similarity and correlation',key='definition_heatmaps',on_change='rerun') as panel:
+        if panel.open:
+            vectors=st.session_state.definition_embeddings.numpy()
+            normalised=vectors/np.maximum(np.linalg.norm(vectors,axis=1,keepdims=True),1e-12)
+            similarity=np.clip(normalised@normalised.T,-1,1)
+            if st.session_state.distance_metric=='euclidean':
+                similarity=1/(1+np.linalg.norm(vectors[:,None]-vectors[None,:],axis=2))
+            matrices=[('Definition similarity',similarity)]
+            if len(labels)>1 and len(space)>1:
+                with np.errstate(invalid='ignore',divide='ignore'):
+                    correlation=np.corrcoef(space.numpy(),rowvar=False)
+                matrices.append(('Correlation of definition distances',correlation))
+            for title,matrix in matrices:
+                fig=definition_heatmap(matrix,labels,title)
+                plot_chart(fig,width='stretch')
+            readable_table(pd.DataFrame({'Axis label':[f'D{i+1}' for i in range(len(labels))],'Definition':labels}),text_columns=['Definition'])
+            st.caption('D1, D2, … follow the definition input order. Hover a cell to read both complete definitions; use fullscreen for a larger matrix.')
+            st.caption('Each colour scale adapts to the values in its matrix. Compare the numeric values and colour bars when reading different heatmaps.')
+            st.caption('Empty correlation cells indicate a constant feature with undefined correlation.')
+
+
+
+def _definition_inputs(data,eu,several):
+    """The definition source, its editor, the advanced settings and the button that creates the map; returns the definitions in the editor."""
     sources=['Manual input','Wiktionary','JSON file']
     remembered=st.session_state.get('_definition_source')
     source=st.selectbox('Definition source',sources,index=sources.index(remembered) if remembered in sources else 0)
@@ -210,37 +256,4 @@ def render_definitions():
             st.success(f'Created {len(formatted)} definition dimensions.')
         except Exception as exc:
             st.error(str(exc))
-    space=st.session_state.def_space_all
-    if space is None:
-        return
-    if raw!=st.session_state.definitions_raw:
-        st.caption('The plots use the last definitions map. Click **Create the definitions map** to apply your edits.')
-    labels=[s.split(': ',1)[-1] if ': ' in s else s for s in st.session_state.definitions_formatted]
-    st.divider()
-    st.caption('Each coordinate is cosine distance to a definition. Smaller values mean closer to that definition.')
-    view=current_view(data)
-    shown=view.embeddings(space)
-    render_plot(view.data,shown,key='defs',definition_labels=labels,hover_notes=view.hover_notes(),
-                download_columns=view.download_columns(),noun=view.noun)
-    render_definition_distribution(view.data,shown,labels)
-    from app.annotation_store import get_annotations
-    render_comparison(view.data,shown,key='defs',definition_labels=labels,noun=view.noun,annotations=view.annotations(get_annotations()))
-    with st.expander('Definition similarity and correlation',key='definition_heatmaps',on_change='rerun') as panel:
-        if panel.open:
-            vectors=st.session_state.definition_embeddings.numpy()
-            normalised=vectors/np.maximum(np.linalg.norm(vectors,axis=1,keepdims=True),1e-12)
-            similarity=np.clip(normalised@normalised.T,-1,1)
-            if st.session_state.distance_metric=='euclidean':
-                similarity=1/(1+np.linalg.norm(vectors[:,None]-vectors[None,:],axis=2))
-            matrices=[('Definition similarity',similarity)]
-            if len(labels)>1 and len(space)>1:
-                with np.errstate(invalid='ignore',divide='ignore'):
-                    correlation=np.corrcoef(space.numpy(),rowvar=False)
-                matrices.append(('Correlation of definition distances',correlation))
-            for title,matrix in matrices:
-                fig=definition_heatmap(matrix,labels,title)
-                plot_chart(fig,width='stretch')
-            readable_table(pd.DataFrame({'Axis label':[f'D{i+1}' for i in range(len(labels))],'Definition':labels}),text_columns=['Definition'])
-            st.caption('D1, D2, … follow the definition input order. Hover a cell to read both complete definitions; use fullscreen for a larger matrix.')
-            st.caption('Each colour scale adapts to the values in its matrix. Compare the numeric values and colour bars when reading different heatmaps.')
-            st.caption('Empty correlation cells indicate a constant feature with undefined correlation.')
+    return raw

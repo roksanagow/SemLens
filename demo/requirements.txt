@@ -1,0 +1,21 @@
+# The SemLens online demo (demo/streamlit_app.py) on Streamlit Community Cloud, which reads the
+# requirements file next to the entry point. The demo runs no language model, so PyTorch's CPU
+# build is enough: a fraction of the default download, which brings GPU libraries.
+# The CPU build comes from PyTorch's list of wheels (--find-links, not an extra index, so every other
+# package still comes from PyPI). Versions are pinned to those the test suite passes with: update them
+# together, after the tests pass.
+--find-links https://download.pytorch.org/whl/torch/
+torch==2.11.0+cpu ; sys_platform == "linux"
+torch==2.11.0 ; sys_platform != "linux"
+numpy==2.4.4
+pandas==3.0.2
+scipy==1.17.1
+scikit-learn==1.8.0
+streamlit==1.56.0
+plotly==6.6.0
+umap-learn==0.5.11
+numba==0.65.0
+psutil==7.2.2
+requests==2.33.1
+# Only code the demo never runs imports these (embedding with a model); kept so that no import can fail.
+transformers==5.5.0

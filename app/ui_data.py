@@ -32,17 +32,22 @@ from app.costs import (MODEL_SIZES,_hub_model_size,_folder_weights,cost_check,kn
 from app.presentation import readable_table,concordance_html
 
 
-# Shipped inside the package so that an installed copy has it too; a test keeps it equal to testing_texts/.
-EXAMPLE_PATH=Path(__file__).resolve().parent/'data'/'bubble_usages.csv'
+# Shipped inside the package so that an installed copy has it too. Public-domain fiction from Project Gutenberg,
+# collected by scripts/build_example_usages.py.
+EXAMPLE_PATH=Path(__file__).resolve().parent/'data'/'car_usages.csv'
+EXAMPLE_WORD,EXAMPLE_FORMS,EXAMPLE_TIME='car',['cars'],'published'
 # The example's XL-LEXEME embeddings (16-bit) and four definitions, so that it opens without a model download.
 # Made by scripts/build_example_embeddings.py; a test keeps them matched to the sentences.
-EXAMPLE_VECTORS=Path(__file__).resolve().parent/'data'/'bubble_embeddings.npz'
-EXAMPLE_SOURCE='Example: “bubble” in the Guardian, 1999–2026'
-EXAMPLE_DESCRIPTION=('350 sentences containing *bubble* or *bubbles*, sampled from Guardian and Observer articles: 50 from each of seven periods '
-                     'between 1999 and 2026, one per article. The sample was not chosen for particular senses, so it mixes soap bubbles, '
-                     'financial bubbles, social and political bubbles, and the support bubbles of the Covid years.\n\n'
+EXAMPLE_VECTORS=Path(__file__).resolve().parent/'data'/'car_embeddings.npz'
+EXAMPLE_SOURCE='Example: “car” in English fiction, 1810–1929'
+EXAMPLE_SUMMARY='160 sentences with *car* from novels and stories of 1810–1929, already embedded: it opens at once in Explore.'
+EXAMPLE_DESCRIPTION=('160 sentences containing *car* or *cars* from English-language novels and stories in Project Gutenberg: '
+                     '40 from each of four periods of first publication between 1810 and 1929, at most four from any one book. '
+                     'The sample was not chosen for particular senses, so it mixes chariots, horse-drawn cars, railway cars '
+                     'and the motor cars of the twentieth century.\n\n'
                      'It comes already embedded with XL-LEXEME, and with four definitions, so it opens at once, without downloading the model. '
-                     'Publication date, title and link come with each sentence and are returned in the annotation export.')
+                     'The year the book was first published (from Wikidata), its title, author and link come with each sentence '
+                     'and are returned in the annotation export. The books are in the public domain.')
 SAVED_SETTINGS=('definition_settings','chronological','corpus_order','distance_metric','sampling_mode','sampling_repetitions','sampling_seed',
                 'source_lines','source_split','palette_name','words_mode','word_mapping','group_by','words_shown','corpora_shown')
 MODEL_PRESETS={
@@ -218,7 +223,7 @@ def _example_embeddings(data):
 
 def load_example():
     """Load the example, with its packaged embeddings and definitions when they match; True when they were included."""
-    data=load_from_csv(EXAMPLE_PATH,'bubble',forms=['bubbles'],time_col='date')
+    data=load_from_csv(EXAMPLE_PATH,EXAMPLE_WORD,forms=EXAMPLE_FORMS,time_col=EXAMPLE_TIME)
     packaged=_example_embeddings(data)
     if packaged is None:
         _set_loaded(data)
@@ -593,7 +598,7 @@ def render_data():
     corpus_input=None
     if mode==EXAMPLE_SOURCE:
         st.markdown(EXAMPLE_DESCRIPTION)
-        if confirm_replacing(st.button('Load the example',type='primary'),'load_example',word='bubble'):
+        if confirm_replacing(st.button('Load the example',type='primary'),'load_example',word=EXAMPLE_WORD):
             try:
                 load_example()
                 _finish_load()

@@ -2,13 +2,18 @@
 // hidden when the plot is redrawn for another view, axis or annotation.
 // Plotly applies the toggle itself; this only observes the result.
 export default function (component) {
-  const { data, setTriggerValue } = component;
+  const { setTriggerValue } = component;
   window.__semlensCorpusVisibility?.destroy();
   const bindings = new Map();
-  let hidden = new Set(data?.hidden ?? []);
   let scanFrame = null;
 
-  function report(chart) {
+  // Report every legend toggle, rather than only those that differ from the
+  // hidden list Python last sent: the run that applies a toggle mounts this
+  // component with the list from before it, so switching a corpus back on
+  // would look like no change and never reach Python.
+  function report(chart, update) {
+    // Legend clicks restyle `visible`; other restyles are not toggles.
+    if (!update || !Object.prototype.hasOwnProperty.call(update, 'visible')) return;
     const seen = new Set();
     const now = [];
     for (const trace of chart._fullData ?? []) {
@@ -18,8 +23,6 @@ export default function (component) {
       if (trace.visible === 'legendonly') now.push(corpus);
     }
     if (!seen.size) return;
-    if (now.length === hidden.size && now.every(corpus => hidden.has(corpus))) return;
-    hidden = new Set(now);
     setTriggerValue('toggled', now);
   }
 
@@ -33,7 +36,7 @@ export default function (component) {
     }
     document.querySelectorAll('.js-plotly-plot').forEach(chart => {
       if (bindings.has(chart) || !chart.on || !chart.layout?.meta?.semlens_usage_hover) return;
-      const handler = () => report(chart);
+      const handler = eventData => report(chart, eventData?.[0]);
       chart.on('plotly_restyle', handler);
       bindings.set(chart, handler);
     });

@@ -1,0 +1,1 @@
+Sentences from public-domain books in Project Gutenberg (https://www.gutenberg.org); books.tsv lists every book used, with its author and Gutenberg number. All authors died before 1956. Built by scripts/build_gutenberg_demo.py.

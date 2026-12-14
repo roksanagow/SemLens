@@ -44,6 +44,10 @@ docs/talk/llcd2026
 
 # Online demo data built from DWUG EN, whose terms prohibit redistribution (see scripts/build_demo_data.py)
 demo/data/
+# Scripts used while curating definitions and checking the demo: kept locally
+demo/dev/
+# Definitions for the 37 DWUG words: used only with the local DWUG data; AI-drafted rows still need review
+demo/definitions/
 
 # Guardian article text, collected with an Open Platform developer key: kept locally, not redistributed
 # (see docs/guardian-collection.md). The example's embeddings are computed from it.

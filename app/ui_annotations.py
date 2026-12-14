@@ -24,6 +24,7 @@ from semlens.utils import keyword_in_context,usage_search_pattern
 import plotly.graph_objects as go
 from app.ui_explore import render_plot
 from app.common import STORAGE,ordered_labels
+from app.paths import DEMO
 from app.grouping import current_view,loaded_words,render_grouping_controls,words_active
 from semlens.projects import load_project
 from app.presentation import readable_table,plot_chart
@@ -303,6 +304,9 @@ def render_annotations():
                'SemLens never assigns a sense for you.')
     eu=st.session_state.embedded_usages
     if eu is None:
+        if DEMO:
+            st.info('Open a word in Choose a word first.')
+            return
         st.info('Annotation needs usages and their embeddings: load data and embed it in Data & Model, or open a saved analysis below.')
         render_previous_annotations(None)
         return
@@ -432,6 +436,9 @@ def render_annotations():
             clear_annotations()
             st.rerun()
     render_sense_frequencies(vdata,vann,classes,hide_groups,view.noun)
+    if DEMO:
+        from app.demo import render_human_comparison
+        render_human_comparison(data,annotations)
     with st.expander('Review and export annotations'):
         include_all=st.checkbox('Include unannotated usages',value=False)
         df=annotation_table(data,annotations,get_options(),classes,loaded_words(data)[0] if words_active(data) else None)
@@ -447,7 +454,11 @@ def render_annotations():
         if _multiple() or _graded():
             st.caption('Several senses are joined by semicolons in the sense column. Each sense:<name> column holds '
                        +('its rating (blank when the usage does not have that sense).' if _graded() else '1 when the usage has that sense and 0 otherwise.'))
-        st.download_button('Download annotation CSV',data=df.to_csv(index=False),file_name=f'{data.word}_annotations.csv',mime='text/csv')
+        on_click='rerun'
+        if DEMO:
+            from app.demo import mark_downloaded as on_click  # ticks the tour's last step
+        st.download_button('Download annotation CSV',data=df.to_csv(index=False),file_name=f'{data.word}_annotations.csv',mime='text/csv',
+                           on_click=on_click)
 
 
 STANDARD_COLUMNS=('usage_id','sentence_id','lemma','matched_form','sentence','corpus','word','time','start','end','sense','rating')
@@ -769,7 +780,8 @@ def render_previous_annotations(data):
     """
     loaded=data is not None
     with st.expander('Load previous annotations',expanded=not loaded):
-        saved=_saved_analyses()
+        # The online demo keeps no analyses: annotations come back from a downloaded CSV.
+        saved=[] if DEMO else _saved_analyses()
         if loaded:
             st.caption('Annotations saved with an analysis, or downloaded as an annotation CSV, are matched to the usages loaded now: '
                        'by usage ID, or else by sentence and position. Annotations of usages that are not loaded are skipped.')
@@ -780,8 +792,8 @@ def render_previous_annotations(data):
         source=st.radio('Load from',sources,horizontal=True,key='previous_annotations_source') if len(sources)>1 else sources[0]
         choice=upload=None
         if source=='A file':
-            upload=st.file_uploader('Analysis (.semlens) or annotation table (.csv)' if loaded else 'Analysis (.semlens)',
-                                    type=['semlens','csv'] if loaded else ['semlens'],key=f'previous_annotations_file_{int(loaded)}',
+            upload=st.file_uploader('Annotation table (.csv)' if DEMO else 'Analysis (.semlens) or annotation table (.csv)' if loaded else 'Analysis (.semlens)',
+                                    type=['csv'] if DEMO else ['semlens','csv'] if loaded else ['semlens'],key=f'previous_annotations_file_{int(loaded)}',
                                     help='A .semlens file saved or downloaded from “Save or export this analysis”, or a CSV downloaded from '
                                          '“Review and export annotations” (perhaps edited in a spreadsheet, or made by a colleague on the same data). '
                                          'A CSV needs a sense column (several senses separated by semicolons) or sense:<name> columns, and a usage_id '

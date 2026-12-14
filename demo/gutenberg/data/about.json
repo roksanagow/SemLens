@@ -1,0 +1,13 @@
+{
+ "about": "Each word has up to 100 usages from each of two periods of English-language fiction, from public-domain books in [Project Gutenberg](https://www.gutenberg.org). Gutenberg does not record when a book was first published, so the books are dated by their author: **1800-1870** holds books by authors born 1770–1815, **1880-1930** books by authors born 1855–1890. The usages are already embedded with XL-LEXEME, SemLens’s default model.",
+ "hint": "*car* and *machine* gained new senses with motor cars, aeroplanes and machine guns. *awful* and *nice* are classic examples of meaning change: do these books show it? *gas* means gas lighting in both periods: petrol is still rare.",
+ "start_words": [
+  "car",
+  "gas",
+  "nice"
+ ],
+ "all_label": "All 5 words",
+ "sidebar": "5 English words in public-domain fiction",
+ "human_senses": false,
+ "time_col": null
+}

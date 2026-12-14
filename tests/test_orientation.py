@@ -50,7 +50,6 @@ def slots():
 
 # --- Start page ------------------------------------------------------------------------------------------
 
-@pytest.mark.needs_example
 def test_the_start_page_opens_on_the_first_visit_only():
     preferences.PREFERENCES_FILE.unlink()
     at = AppTest.from_file('app/app.py', default_timeout=60).run()
@@ -67,7 +66,6 @@ def test_the_start_page_opens_on_the_first_visit_only():
     assert not any(t.value == 'Welcome to SemLens' for t in later.title) and not later.exception
 
 
-@pytest.mark.needs_example
 def test_the_example_opens_at_once_in_explore_without_a_model():
     preferences.PREFERENCES_FILE.unlink()
     at = AppTest.from_file('app/app.py', default_timeout=60).run()
@@ -75,10 +73,10 @@ def test_the_example_opens_at_once_in_explore_without_a_model():
     assert not at.exception
     assert at.session_state['workspace'] == 'Explore' and at.session_state['section'] == 'Analyse a word'
     data, embedded = at.session_state['target_word_data'], at.session_state['embedded_usages']
-    assert (data.word, len(data), len(data.corpus_labels)) == ('bubble', 350, 7)
-    assert tuple(embedded.embeddings.shape) == (350, 1024) and embedded.metadata['model_id'] == 'pierluigic/xl-lexeme'
+    assert (data.word, len(data), len(data.corpus_labels)) == ('car', 160, 4)
+    assert tuple(embedded.embeddings.shape) == (160, 1024) and embedded.metadata['model_id'] == 'pierluigic/xl-lexeme'
     assert embedded.metadata['target_markers'] is True and embedded.metadata['stored_precision'] == 'float16'
-    assert len(at.session_state['definitions_formatted']) == 4 and tuple(at.session_state['def_space_all'].shape) == (350, 4)
+    assert len(at.session_state['definitions_formatted']) == 4 and tuple(at.session_state['def_space_all'].shape) == (160, 4)
     assert '_loaded_model' not in at.session_state
     assert at.get('plotly_chart')
 
@@ -95,18 +93,17 @@ def test_the_start_page_choices_lead_to_the_right_places():
         assert not any(t.value == 'Welcome to SemLens' for t in at.title)
 
 
-@pytest.mark.needs_example
 def test_the_packaged_example_embeddings_match_its_sentences():
-    from app.ui_data import EXAMPLE_PATH, EXAMPLE_VECTORS, _example_embeddings
+    from app.ui_data import EXAMPLE_FORMS, EXAMPLE_PATH, EXAMPLE_TIME, EXAMPLE_VECTORS, EXAMPLE_WORD, _example_embeddings
     from semlens.data_loading import load_from_csv
-    data = load_from_csv(EXAMPLE_PATH, 'bubble', forms=['bubbles'], time_col='date')
+    data = load_from_csv(EXAMPLE_PATH, EXAMPLE_WORD, forms=EXAMPLE_FORMS, time_col=EXAMPLE_TIME)
     with np.load(EXAMPLE_VECTORS, allow_pickle=False) as saved:
         assert saved['vectors'].dtype == np.float16
     found = _example_embeddings(data)
     assert found is not None
     vectors, definitions, manifest = found
     assert vectors.shape == (len(data), 1024) and definitions.shape == (4, 1024)
-    assert manifest['definitions_formatted'][0].startswith('bubble: ')
+    assert manifest['definitions_formatted'][0].startswith('car: ')
     assert EXAMPLE_VECTORS.stat().st_size < 1_000_000
     # Other sentences do not get these vectors.
     assert _example_embeddings(data.subset(list(range(10)))) is None

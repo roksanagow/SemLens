@@ -11,7 +11,7 @@ from semlens.metrics import compute_sampled_metrics,SampledComparison,within_amd
 from semlens.reduction import reduce_to_2d
 from semlens.utils import palette_for
 
-from app.paths import ROOT,STORAGE,storage_folder
+from app.paths import DEMO,ROOT,STORAGE,storage_folder
 SAMPLING_HELP=('Balanced: use an equal number of usages from each compared corpus, based on the smaller corpus. '
                'Repeated balanced: repeat without replacement within each sample. A usage may take part in several '
                'repetitions but appears once in the plot. The score range shows sampling variability, not a confidence interval.')
@@ -121,7 +121,13 @@ def natural_sort_key(text):
     return [int(part) if part.isdigit() else part.casefold() for part in re.split(r'(\d+)',str(text))]
 
 
+DEMO_NO_MODEL=('The online demo runs no language model: its usages and definitions are embedded already. '
+               'Install SemLens to embed your own texts and definitions.')
+
+
 def get_model(model_id, revision=None):
+    if DEMO:
+        raise RuntimeError(DEMO_NO_MODEL)
     model_id=resolve_model_name(model_id)
     model=st.session_state.get('_loaded_model')
     if model is not None and model.name==model_id and (not revision or getattr(model.model.config,'_commit_hash',None)==revision):

@@ -48,7 +48,7 @@ import torch
 from semlens.data_loading import TargetWordData, UsageInstance
 from semlens.embeddings import embedded_usages_from_precomputed
 from semlens.resources import DISK_RESERVE, format_bytes
-from app.paths import STORAGE
+from app.paths import DEMO,STORAGE
 from app.annotation_store import get_annotations, get_options, get_sense_classes
 
 AUTOSAVE_ROOT = STORAGE/'autosave'
@@ -303,7 +303,8 @@ def _write(data):
 
 def autosave():
     """Keep the open analysis on disk. Called at the end of every run; writes only what changed."""
-    if st.session_state.get('_autosave_off') or st.session_state.get('target_word_data') is None:
+    # The online demo keeps nothing between visits: its annotations leave only as a downloaded file.
+    if DEMO or st.session_state.get('_autosave_off') or st.session_state.get('target_word_data') is None:
         return
     try:
         _write(st.session_state.target_word_data)
@@ -325,7 +326,7 @@ def autosave_status():
 
 def recoverable():
     """Earlier sessions that can be continued, most recently changed first."""
-    if not AUTOSAVE_ROOT.is_dir():
+    if DEMO or not AUTOSAVE_ROOT.is_dir():
         return []
     own = st.session_state.get('_autosave_slot')
     found = []

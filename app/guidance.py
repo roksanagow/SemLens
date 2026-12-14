@@ -5,6 +5,7 @@ from app.annotation_store import get_annotations
 from app.common import ADVANCED_HELP
 from app.corpus_uploads import UPLOAD_SOURCE
 from app.autosave import autosave_status, recoverable, restore, when
+from app.paths import DEMO
 
 PAGES = ['Data & Model', 'Explore', 'Definitions', 'Annotation']
 ABOUT = ('SemLens shows how a word is used in different collections of texts (corpora), such as different periods or genres, '
@@ -53,8 +54,8 @@ def _go_discover(source=None):
 
 
 def _try_example():
-    from app.ui_data import EXAMPLE_SOURCE, load_example, unsaved_work
-    if unsaved_work('bubble'):
+    from app.ui_data import EXAMPLE_SOURCE, EXAMPLE_WORD, load_example, unsaved_work
+    if unsaved_work(EXAMPLE_WORD):
         # Data & Model asks first what to do with the open work.
         _go_analyse('Data & Model', EXAMPLE_SOURCE)
         return
@@ -69,6 +70,10 @@ def _try_example():
 
 
 def render_start_page():
+    if DEMO:
+        from app.demo import render_demo_start_page
+        render_demo_start_page()
+        return
     st.title('Welcome to SemLens')
     st.write(ABOUT)
     error = st.session_state.pop('_start_error', None)
@@ -81,11 +86,10 @@ def render_start_page():
     with left.container(border=True, key='start_analyse'):
         st.markdown('#### Analyse a word')
         st.caption('How one word, or a few, are used in each corpus: maps of the usages, scores, definitions and your own annotation.')
-        from app.ui_data import EXAMPLE_PATH
-        # The example's text is kept out of the repository (see .gitignore), so a fresh checkout has none.
+        from app.ui_data import EXAMPLE_PATH, EXAMPLE_SUMMARY
         if EXAMPLE_PATH.is_file():
             st.button('Try the example', type='primary', icon=':material/play_arrow:', on_click=_try_example, key='start_example',
-                      help='350 sentences with *bubble* from the Guardian, 1999–2026, already embedded: it opens at once in Explore.')
+                      help=EXAMPLE_SUMMARY)
         st.button('Use my own texts', icon=':material/upload_file:', on_click=_go_analyse, args=('Data & Model', UPLOAD_SOURCE),
                   key='start_own', help='Upload TXT, DOCX, CSV or TSV files, or paste sentences.')
         st.button('Open saved work', icon=':material/folder_open:', on_click=_go_analyse, args=('Data & Model', 'Saved analysis'),
@@ -141,18 +145,22 @@ def render_analysis_status(page, go):
                  (embedded is not None, f'embedded ({_model_name(embedded.metadata.get("model_id"))})' if embedded is not None else 'not embedded'),
                  (definitions > 0, _plural(definitions, 'definition') if definitions else 'no definitions'),
                  (annotated > 0, f'{annotated:,} annotated' if annotated else 'no annotations')]
-    if data is None:
+    if data is None and DEMO:
+        following = 'choose a word, below.' if page == 'Data & Model' else ('Choose a word', 'Data & Model')
+    elif data is None:
         following = 'choose a data source and load the usages, below.' if page == 'Data & Model' else ('Load usages', 'Data & Model')
     elif embedded is None:
         following = 'embed the usages, below.' if page == 'Data & Model' else ('Embed the usages', 'Data & Model')
     elif page == 'Data & Model':
         following = ('Explore the usages', 'Explore')
     elif page == 'Explore':
-        following = ('Write definitions', 'Definitions') if state.def_space_all is None else ('Annotate the usages', 'Annotation')
+        following = (('Choose definitions' if DEMO else 'Write definitions'), 'Definitions') if state.def_space_all is None else ('Annotate the usages', 'Annotation')
     elif page == 'Definitions':
         following = ('Annotate the usages', 'Annotation')
     elif not get_annotations():
         following = 'name a sense, then click or lasso usages on the plot.'
+    elif DEMO:
+        following = 'download your annotations under **Review and export annotations**, below: the demo keeps nothing.'
     else:
         following = 'keep a named copy with **Save or export this analysis**, below.'
     status = autosave_status()

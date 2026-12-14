@@ -1,10 +1,10 @@
 """Embed the packaged example once, so that it opens without a model download.
 
-Writes ``app/data/bubble_embeddings.npz``: the XL-LEXEME embeddings of the
-example's 350 usages in 16-bit, with the usage IDs they belong to, and four
-definitions with their embeddings. Run again with the project's Python
-environment whenever the example's sentences or SemLens's default embedding
-settings change:
+Writes ``app/data/car_embeddings.npz``: the XL-LEXEME embeddings of the
+example's 160 usages (``app/data/car_usages.csv``, from scripts/build_example_usages.py)
+in 16-bit, with the usage IDs they belong to, and four definitions with their
+embeddings. Run again with the project's Python environment whenever the
+example's sentences or SemLens's default embedding settings change:
 
     .venv/bin/python scripts/build_example_embeddings.py
 """
@@ -22,17 +22,19 @@ from semlens.definitions import embed_definitions, format_definitions
 from semlens.embeddings import embed_usages, load_model
 
 MODEL = "pierluigic/xl-lexeme"
+# Three from Wiktionary and one written for SemLens, as in the online demo (demo/gutenberg/definitions/car.tsv).
 DEFINITIONS = [
-    "A small pocket of gas enclosed in liquid or a thin film.",
-    "A situation in which asset prices rise beyond a sustainable value.",
-    "A restricted group of people permitted close contact during pandemic restrictions.",
-    "An insulated social or informational environment whose members are cut off from outside views.",
+    "A wheeled vehicle that moves independently, with at least three wheels, powered mechanically, steered by a driver "
+    "and mostly for personal transportation but relatively smaller than a truck/lorry and a bus.",
+    "A wheeled vehicle, drawn by a horse or other animal.",
+    "Any vehicle designed to run on rails, especially an unpowered one towed by being connected to others.",
+    "A chariot, especially in poetry or in a triumphal procession, as in the car of the sun.",
 ]
 
 
 def main():
-    csv = ROOT / "app" / "data" / "bubble_usages.csv"
-    data = load_from_csv(csv, "bubble", forms=["bubbles"], time_col="date")
+    csv = ROOT / "app" / "data" / "car_usages.csv"
+    data = load_from_csv(csv, "car", forms=["cars"], time_col="published")
     model = load_model(MODEL, device="cpu")
     # SemLens's defaults: the target word, the final layer, 256-token windows, XL-LEXEME's target markers.
     embedded = embed_usages(model, data, layer=-1, max_length=256, batch_size=16, representation="word")
@@ -43,7 +45,7 @@ def main():
     manifest = {"embedding_metadata": embedded.metadata, "definitions_raw": DEFINITIONS, "definitions_formatted": formatted,
                 "definition_settings": {"template": "{word}: {definition}", "readout": "word", "model_id": model.name,
                                         "layer": -1, "target_markers": markers}}
-    output = ROOT / "app" / "data" / "bubble_embeddings.npz"
+    output = ROOT / "app" / "data" / "car_embeddings.npz"
     np.savez_compressed(output, vectors=embedded.embeddings.numpy().astype(np.float16),
                         usage_ids=np.array([u.usage_id for u in data.usages]),
                         definition_vectors=definition_vectors.numpy().astype(np.float32),
