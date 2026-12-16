@@ -574,7 +574,7 @@
     ]
   },
   {
-    "title": "Read definition distances",
+    "title": "Read similarity to definitions",
     "step": "10 · Definition axes",
     "image": "09-definition-map",
     "duration": 18,
@@ -586,8 +586,8 @@
     ],
     "action": "Choose definitions for the horizontal and vertical axes.",
     "captions": [
-      "Each axis measures distance to a definition. Smaller values mean closer. Use the selectors to change definitions or show principal components.",
-      "Definition distributions and descriptive statistics compares the groups below the map. These distances are model measurements, not sense probabilities."
+      "Each axis shows similarity to a definition. Larger values mean closer. Use the selectors to change definitions or show principal components.",
+      "Definition distributions and descriptive statistics compares the groups below the map. These similarities are model measurements, not sense probabilities."
     ],
     "id": "definition-axes",
     "frames": [

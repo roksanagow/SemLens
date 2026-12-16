@@ -302,7 +302,7 @@ def render_prepared_definitions():
     raw = [table.definition[i] for i in chosen]
     st.caption('In the installed version you can also write your own definitions, or fetch them from Wiktionary in several languages.')
     if st.button('Create the definitions map', type='primary', disabled=not chosen,
-                 help='The definitions map (definition space) places every usage by its distance to each definition: which sense is it nearest?'):
+                 help='The definitions map (definition space) places every usage by its similarity to each definition: which sense is it nearest?'):
         _apply_definitions(word, chosen)
         st.success(f'Created {len(chosen)} definition dimensions.')
     return raw

@@ -329,7 +329,7 @@ def render_annotations():
                         key='annotation_space',
                         format_func={'Full embeddings':'The usage map (full embeddings)','Definition space':'The definitions map (definition space)'}.get,
                         help='**The usage map** (full embeddings): the usages as in Explore, placed by everything the model gives them.\n\n'
-                             '**The definitions map** (definition space): the usages placed by their distance to each definition, '
+                             '**The definitions map** (definition space): the usages placed by their similarity to each definition, '
                              'once it is created in Definitions.')
         with c2:
             blind=st.toggle('Blind annotation',key='blind_annotation',

@@ -79,7 +79,7 @@ GLOSSARY=(
     '**Map (projection)** · a two-dimensional picture of the embeddings: main directions of variation (PCA), neighbourhoods (UMAP, t-SNE), '
     'or what separates the corpora (LDA). Every picture loses information; scores are always computed from the embeddings themselves.\n\n'
     '**Usage map (full embeddings)** · the usages placed by everything the model gives them.\n\n'
-    '**Definitions map (definition space)** · each usage described by its distance to each definition you write: which of your senses is it nearest?\n\n'
+    '**Definitions map (definition space)** · each usage described by its similarity to each definition you write: which of your senses is it nearest?\n\n'
     '**Change scores (APD, PRT, AMD, SAMD)** · single numbers for how far apart the usages of two corpora are. The (?) beside each gives its formula.\n\n'
     '**Nearest counterpart** · for a usage in one corpus, the most similar usage in another. A usage with no close counterpart may be a new or lost sense.\n\n'
     '**Sense** · a label you name and give to usages when annotating: a sense of the word, or any other category you want to count.\n\n'

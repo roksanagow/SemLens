@@ -116,7 +116,7 @@ def test_distribution_lines_share_bins_and_preserve_counts_and_proportions():
     assert all(t['type']=='scatter' and t['mode']=='lines+markers' and t['fill']=='none' for t in traces)
     # The smallest corpus has two usages, so the minimum of eight shared bins applies.
     assert all(t['x']==traces[0]['x'] and len(t['x'])==8 for t in traces)
-    assert fig['layout']['xaxis']['range']==pytest.approx([-.08,2.08])
+    assert fig['layout']['xaxis']['range']==pytest.approx([-1.08,1.08])
     for trace,size in zip(traces,[2,3,4]):
         assert sum(trace['y'])==pytest.approx(1)
         assert sum(item[2] for item in trace['customdata'])==size
@@ -131,7 +131,7 @@ def test_distribution_lines_share_bins_and_preserve_counts_and_proportions():
     assert list(at.dataframe[0].value['Usages'])==[2,3,4]
 
 
-def test_distribution_bins_follow_the_observed_distances():
+def test_distribution_bins_follow_the_observed_similarities():
     at,data=seeded_app(2)
     # Real usage-to-definition distances sit in a narrow band, far from the full 0–2 range.
     values=torch.linspace(.02,.28,len(data))
@@ -142,9 +142,9 @@ def test_distribution_bins_follow_the_observed_distances():
     fig=json.loads(at.get('plotly_chart')[1].proto.spec)
     for trace in fig['data']:
         edges=[item[:2] for item in trace['customdata']]
-        assert edges[0][0]==pytest.approx(.02) and edges[-1][1]==pytest.approx(.28)
+        assert edges[0][0]==pytest.approx(.72) and edges[-1][1]==pytest.approx(.98)
         assert sum(item[2] for item in trace['customdata'])==4
-    assert fig['layout']['xaxis']['range'][1]<.3
+    assert fig['layout']['xaxis']['range'][0]>.7
     # A definition every usage is equally far from still draws.
     at.session_state['def_space_all']=torch.full((len(data),3),.4)
     at.session_state['definition_distribution']=True
@@ -160,6 +160,7 @@ def test_definition_axes_default_and_selected_coordinates_with_anchors():
     assert widget(at,'selectbox','Horizontal axis').value=='Definition 1: sense 0'
     assert widget(at,'selectbox','Vertical axis').value=='Definition 2: sense 1'
     space=at.session_state['def_space_all'].numpy()
+    similarity=1-space  # the axes show similarity; the stored space holds distances
 
     def coordinates():
         fig=json.loads(at.get('plotly_chart')[0].proto.spec)
@@ -167,13 +168,15 @@ def test_definition_axes_default_and_selected_coordinates_with_anchors():
         return fig,np.concatenate([np.column_stack([t['x'],t['y']]) for t in traces])
 
     fig,actual=coordinates()
-    np.testing.assert_allclose(actual,space[:,[0,1]])
+    np.testing.assert_allclose(actual,similarity[:,[0,1]],atol=1e-6)
     widget(at,'selectbox','Horizontal axis').set_value('Definition 3: sense 2')
     widget(at,'selectbox','Vertical axis').set_value('Definition 1: sense 0')
     widget(at,'checkbox','Show definition anchors').check().run()
     assert not at.exception
     fig,actual=coordinates()
-    np.testing.assert_allclose(actual,space[:,[2,0]])
+    np.testing.assert_allclose(actual,similarity[:,[2,0]],atol=1e-6)
+    # Hovering shows the usage only, not a model's guess at its sense.
+    assert 'Nearest definition' not in json.dumps(fig)
     assert 'sense 2' in fig['layout']['xaxis']['title']['text']
     assert 'sense 0' in fig['layout']['yaxis']['title']['text']
     anchors=next(t for t in fig['data'] if t.get('name','').startswith('Definitions'))
@@ -181,13 +184,13 @@ def test_definition_axes_default_and_selected_coordinates_with_anchors():
     assert anchors['text']==['D1','D2','D3'] and 'color' not in anchors['textfont']
     assert anchors['hovertext'][1]=='Definition 2: sense 1'
     defs=at.session_state['definition_embeddings']
-    expected=project_to_definition_space(defs,defs).numpy()[:,[2,0]]
-    np.testing.assert_allclose(np.column_stack([anchors['x'],anchors['y']]),expected)
+    expected=1-project_to_definition_space(defs,defs).numpy()[:,[2,0]]
+    np.testing.assert_allclose(np.column_stack([anchors['x'],anchors['y']]),expected,atol=1e-6)
     widget(at,'selectbox','Vertical axis').set_value('PC1').run()
     fig,actual=coordinates()
     from app.ui_explore import _pca_axes
     pcs,_=_pca_axes(space)
-    np.testing.assert_allclose(actual[:,0],space[:,2])
+    np.testing.assert_allclose(actual[:,0],similarity[:,2],atol=1e-6)
     np.testing.assert_allclose(actual[:,1],pcs[:,0])
     assert plotted_points(at)==len(data)
 

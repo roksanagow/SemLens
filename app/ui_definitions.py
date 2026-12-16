@@ -90,7 +90,7 @@ def render_definitions():
         st.caption('The plots use the last definitions map. Click **Create the definitions map** to apply your edits.')
     labels=[s.split(': ',1)[-1] if ': ' in s else s for s in st.session_state.definitions_formatted]
     st.divider()
-    st.caption('Each coordinate is cosine distance to a definition. Smaller values mean closer to that definition.')
+    st.caption('The plots show cosine similarity to each definition. Larger values mean closer to that definition.')
     view=current_view(data)
     shown=view.embeddings(space)
     render_plot(view.data,shown,key='defs',definition_labels=labels,hover_notes=view.hover_notes(),
@@ -109,7 +109,7 @@ def render_definitions():
             if len(labels)>1 and len(space)>1:
                 with np.errstate(invalid='ignore',divide='ignore'):
                     correlation=np.corrcoef(space.numpy(),rowvar=False)
-                matrices.append(('Correlation of definition distances',correlation))
+                matrices.append(('Correlation of definition similarities',correlation))
             for title,matrix in matrices:
                 fig=definition_heatmap(matrix,labels,title)
                 plot_chart(fig,width='stretch')
@@ -231,7 +231,7 @@ def _definition_inputs(data,eu,several):
     if model_id and not model_is_downloaded(model_id):
         st.caption(f'Creating the map reads the definitions with {model_id}, which is downloaded first (once).')
     if st.button('Create the definitions map',type='primary',
-                 help='The definitions map (definition space) places every usage by its distance to each definition: which of your senses is it nearest?'):
+                 help='The definitions map (definition space) places every usage by its similarity to each definition: which of your senses is it nearest?'):
         try:
             if not raw:
                 raise ValueError('Add at least one definition.')

@@ -31,9 +31,14 @@ def _lda(array,labels,order,features):
     return lda_projection(array,labels,feature_names=features,corpus_order=order)
 
 
-def _distance_title(definition):
+def _similarity(distances):
+    """Cosine similarity to each definition, as shown to the reader; the scores keep using the distances."""
+    return 1-distances
+
+
+def _similarity_title(definition):
     """Axis title for a definition axis, short enough to fit under the plot (the full text is in the definitions table)."""
-    return 'Distance to: '+textwrap.shorten(definition,width=80,placeholder='…')
+    return 'Similarity to: '+textwrap.shorten(definition,width=80,placeholder='…')
 
 
 @st.cache_data(show_spinner=False,max_entries=24)
@@ -231,12 +236,12 @@ def render_plot(data,embeddings,*,key,definition_labels=None,annotation=False,an
     help_text=f'All {noun[1]} share one plot. '+PROJECTION_HELP
     if timed:
         help_text+=('\n\n**Over time** puts each usage\'s time on the horizontal axis and a chosen position (PC1, PC2'
-                    +(' or the distance to a definition' if definition_labels else '')+') on the vertical one.')
+                    +(' or the similarity to a definition' if definition_labels else '')+') on the vertical one.')
     if definition_labels:
-        help_text='**Definition axes** puts a chosen definition on each axis (the distance of every usage to that definition), or combines a definition with PC1/PC2.\n\n'+help_text
+        help_text='**Definition axes** puts a chosen definition on each axis (the similarity of every usage to that definition), or combines a definition with PC1/PC2.\n\n'+help_text
     # Plain names first, the method in brackets; the help explains each method.
     names={'PCA':'Main directions of variation (PCA)','UMAP':'Neighbourhoods (UMAP)','t-SNE':'Close neighbours (t-SNE)',
-           'LDA':f'What separates the {noun[1]} (LDA)','Definition axes':'Distance to two definitions (definition axes)','Over time':'Over time'}
+           'LDA':f'What separates the {noun[1]} (LDA)','Definition axes':'Similarity to two definitions (definition axes)','Over time':'Over time'}
     method=st.selectbox('Plot view',options,key=view_key,help=help_text,format_func=lambda v:names.get(v,v))
     x=embeddings.detach().cpu().numpy()
     distance='euclidean' if x.shape[1]==1 else st.session_state.distance_metric
@@ -278,26 +283,26 @@ def render_plot(data,embeddings,*,key,definition_labels=None,annotation=False,an
                 if choice in {'PC1','PC2'}:
                     return pc_array[:,int(choice[-1])-1],_pca_axis_labels(x,' of definition space')[int(choice[-1])-1]
                 index=options_axes.index(choice)
-                return array[:,index],_distance_title(definition_labels[index])
+                return _similarity(array[:,index]),_similarity_title(definition_labels[index])
             xx,xlabel=axis(x_choice,x,pcs)
             yy,ylabel=axis(y_choice,x,pcs)
             coords=np.column_stack([xx,yy])
             anchor_coords=None if anchors is None else np.column_stack([axis(x_choice,anchors,anchor_pcs)[0],axis(y_choice,anchors,anchor_pcs)[0]])
             axes=(xlabel,ylabel)
-            st.caption('Definition axes show cosine distance: smaller values mean closer to that definition. PC axes summarise variation across all definition dimensions.')
+            st.caption('Definition axes show cosine similarity: larger values mean closer to that definition. PC axes summarise variation across all definition dimensions.')
         elif method=='Over time':
             times=np.array([np.nan if t is None else float(t) for t in data.times])
             choices=['PC1','PC2']+([f'Definition {i+1}: {label}' for i,label in enumerate(definition_labels)] if definition_labels else [])
             y_choice=st.selectbox('Vertical axis',choices,key=f'{key}_time_y',
-                                  help='PC1 and PC2 are the directions along which the usages differ most. A definition puts each usage\'s distance to it on this axis.')
+                                  help='PC1 and PC2 are the directions along which the usages differ most. A definition puts each usage\'s similarity to it on this axis.')
             if y_choice in {'PC1','PC2'}:
                 k=int(y_choice[-1])-1
                 yy=_pca_axes(x)[0][:,k]
                 ylabel=_pca_axis_labels(x,' of definition space' if definition_labels else '')[k]
             else:
                 k=choices.index(y_choice)-2
-                yy=x[:,k]
-                ylabel=_distance_title(definition_labels[k])
+                yy=_similarity(x[:,k])
+                ylabel=_similarity_title(definition_labels[k])
             xx=times+(_spread_times(times) if settings.get('jitter') else 0)
             coords=np.column_stack([xx,yy])
             axes=(data.time_label or 'Time',ylabel)
@@ -339,10 +344,8 @@ def render_plot(data,embeddings,*,key,definition_labels=None,annotation=False,an
         axes=_pca_axis_labels(x)
         lda_result=None
     highlight=None
-    nearest=None
     if definition_labels and not annotation:
         nearest_indices=embeddings.argmin(1).tolist()
-        nearest=[definition_labels[i] for i in nearest_indices]
         selected=st.selectbox('Highlight nearest definition',['None']+definition_labels,key=f'{key}_highlight',help='The nearest available definition is a model suggestion, not a verified sense annotation.')
         if selected!='None':
             target=definition_labels.index(selected)
@@ -370,7 +373,7 @@ def render_plot(data,embeddings,*,key,definition_labels=None,annotation=False,an
     signature=hashlib.sha256(coords.tobytes()+str(axes).encode()).hexdigest()[:12]
     result=render_scatter(coords,data.corpus_list,data.sentences,data.word,
         palette_name=st.session_state.palette_name,title=f'{data.word} · {len(order)} {noun[1] if len(order)!=1 else noun[0]}',axis_labels=axes,
-        char_spans=data.char_spans,corpus_order=order,definition_labels_per_point=nearest,
+        char_spans=data.char_spans,corpus_order=order,
         definition_anchor_coords=anchor_coords,definition_anchor_labels=anchor_labels,
         show_definition_anchors=anchor_coords is not None,highlight_indices=highlight,highlight_label=highlight_label,
         annotations=annotations,sense_classes=sense_classes,enable_selection=annotation,interaction_mode=interaction,
@@ -754,19 +757,19 @@ def render_definition_distribution(data,embeddings,definition_labels):
         colours=corpus_colours(order,st.session_state.palette_name)
         fig=go.Figure()
         rows=[]
-        # Bins span the distances actually observed, shared by every corpus, with
+        # Bins span the similarities actually observed, shared by every corpus, with
         # enough usages per bin for the smallest corpus to give a readable line.
-        column=embeddings[:,index].numpy()
+        column=_similarity(embeddings[:,index].numpy())
         low,high=float(column.min()),float(column.max())
         if high-low<1e-9:
-            low,high=max(0.0,low-.05),low+.05
+            low,high=low-.05,min(1.0,low+.05)
         smallest=min(len(data.indices_for_corpus(corpus)) for corpus in order)
         bins=int(np.clip(round(2*np.sqrt(smallest)),8,30))
         edges=np.linspace(low,high,bins+1)
         centres=(edges[:-1]+edges[1:])/2
         dashes=['solid','dash','dot','dashdot','longdash','longdashdot']
         for position,corpus in enumerate(order):
-            values=embeddings[data.indices_for_corpus(corpus),index].numpy()
+            values=column[data.indices_for_corpus(corpus)]
             counts,_=np.histogram(values,bins=edges)
             heights=counts/len(values) if normalised else counts
             custom=[[float(left),float(right),int(count),len(values)] for left,right,count in zip(edges[:-1],edges[1:],counts)]
@@ -774,12 +777,12 @@ def render_definition_distribution(data,embeddings,definition_labels):
                 mode='lines+markers',fill='none',
                 line=dict(color=colours[corpus],width=2.5,dash=dashes[position%len(dashes)]),
                 marker=dict(color=colours[corpus],size=4),customdata=custom,
-                hovertemplate='Distance bin: %{customdata[0]:.3f}–%{customdata[1]:.3f}'
+                hovertemplate='Similarity bin: %{customdata[0]:.3f}–%{customdata[1]:.3f}'
                     '<br>Usages: %{customdata[2]} / %{customdata[3]}'
                     +('<br>Proportion: %{y:.1%}' if normalised else '')+'<extra>%{fullData.name}</extra>'))
-            rows.append({'Corpus':corpus,'Usages':len(values),'Mean distance':float(values.mean()),
-                         'Median distance':float(np.median(values)),'Standard deviation':float(values.std())})
-        fig.update_layout(xaxis_title='Cosine distance to definition (smaller = closer)',
+            rows.append({'Corpus':corpus,'Usages':len(values),'Mean similarity':float(values.mean()),
+                         'Median similarity':float(np.median(values)),'Standard deviation':float(values.std())})
+        fig.update_layout(xaxis_title='Cosine similarity to definition (larger = closer)',
                           yaxis_title='Proportion of usages' if normalised else 'Usages',
                           hovermode='x unified',height=440,
                           legend=dict(title='Corpus',orientation='h',yanchor='bottom',y=1.02,xanchor='left',x=0))
@@ -787,16 +790,16 @@ def render_definition_distribution(data,embeddings,definition_labels):
         fig.update_xaxes(range=[low-margin,high+margin])
         fig.update_yaxes(rangemode='tozero',tickformat='.0%' if normalised else ',d')
         plot_chart(fig,width='stretch')
-        st.caption(f'Each line connects the values in {bins} shared distance bins spanning the observed distances ({low:.3f}–{high:.3f}), with no smoothing. '
+        st.caption(f'Each line connects the values in {bins} shared bins spanning the observed similarities ({low:.3f}–{high:.3f}), with no smoothing. '
                    'Click a corpus in the legend to hide or show it; double-click to isolate it.')
         readable_table(pd.DataFrame(rows))
-        st.caption('These describe distances to this definition; they do not estimate the proportion of usages that belong to a sense.')
-        distances=pd.DataFrame({'usage_id':[u.usage_id for u in data.usages],'corpus':data.corpus_list,
+        st.caption('These describe similarity to this definition; they do not estimate the proportion of usages that belong to a sense.')
+        similarities=pd.DataFrame({'usage_id':[u.usage_id for u in data.usages],'corpus':data.corpus_list,
                                 'matched_form':[u.matched_form for u in data.usages],'sentence':data.sentences})
         for position,label in enumerate(definition_labels):
-            distances[f'D{position+1}: {label}']=embeddings[:,position].numpy()
-        st.download_button('Download every usage’s distance to every definition (CSV)',data=distances.to_csv(index=False),
-                           file_name=f'{data.word}_definition_distances.csv',mime='text/csv',key='definition_distances_download',
+            similarities[f'D{position+1}: {label}']=_similarity(embeddings[:,position].numpy())
+        st.download_button('Download every usage’s similarity to every definition (CSV)',data=similarities.to_csv(index=False),
+                           file_name=f'{data.word}_definition_similarities.csv',mime='text/csv',key='definition_distances_download',
                            help='One row per usage and one column per definition, for statistics or figures in other software.')
 
 

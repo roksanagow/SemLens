@@ -64,10 +64,10 @@ Definitions gives you meaning-related axes. Type definitions, fetch editable Wik
 After editing, click Create the definitions map. This runs the encoder and may download its model the first time.
 
 00:03:30.000 --> 00:03:39.924
-Each axis measures distance to a definition. Smaller values mean closer. Use the selectors to change definitions or show principal components.
+Each axis shows similarity to a definition. Larger values mean closer. Use the selectors to change definitions or show principal components.
 
 00:03:39.924 --> 00:03:49.000
-Definition distributions and descriptive statistics compares the groups below the map. These distances are model measurements, not sense probabilities.
+Definition distributions and descriptive statistics compares the groups below the map. These similarities are model measurements, not sense probabilities.
 
 00:03:49.000 --> 00:04:00.833
 In Annotation, add a short sense label. Choose its button and click a point to label that usage. Lasso and the concordance list are also available.
