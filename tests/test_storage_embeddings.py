@@ -8,7 +8,7 @@ import torch
 from semlens.data_loading import corpus_sentences,load_from_sentences,select_usages
 from semlens.embeddings import load_model,embed_usages,pool_span,iter_token_embeddings
 from semlens.corpus_store import estimate_storage,create_corpus_cache,CorpusCache,list_corpus_caches
-from semlens.definitions import definition_inputs,embed_definitions
+from semlens.definitions import definition_inputs,embed_definitions,format_definitions
 from semlens.projects import project_bytes,load_project,save_project,rename_project,delete_project
 
 
@@ -39,6 +39,31 @@ def test_suffix_template_uses_explicit_word_placeholder():
     with pytest.raises(ValueError,match='placeholder'):
         definition_inputs('bank',['finance'],template='{definition}')
     assert definition_inputs('bank',['finance'],template='{definition}',readout='sentence')[0]==['finance']
+
+
+def test_definition_target_can_be_changed_or_marked_inside_the_definition():
+    inputs,spans=definition_inputs('bank',['bank: river edge','bank: a <t>river bank</t> that is steep'],target='banks')
+    assert inputs==['banks: river edge','banks: a river bank that is steep']
+    assert [text[slice(*span)] for text,span in zip(inputs,spans)]==['banks','river bank']
+    # Without {word}, every definition needs its own mark.
+    inputs,spans=definition_inputs('bank',['a < t> b <t> bank </t>'],template='{definition}')
+    assert inputs[0][slice(*spans[0])]=='bank'
+    with pytest.raises(ValueError,match='Not marked: finance'):
+        definition_inputs('bank',['a <t>bank</t>','finance'],template='{definition}')
+    with pytest.raises(ValueError,match='Whole input'):
+        definition_inputs('bank',['a <t>bank</t>'],readout='sentence')
+    for broken in ('a <t>bank','</t>bank<t>','<t> </t> bank','<t>a</t> <t>bank</t>'):
+        with pytest.raises(ValueError):
+            definition_inputs('bank',[broken])
+    assert format_definitions('bank',['<t>Bank</t>: money','a <t>bank</t>','a bank'])==['Bank: money','bank: a <t>bank</t>']
+
+
+def test_marked_definition_tokens_are_the_ones_averaged(encoder):
+    from semlens.embeddings import extract_word_embeddings
+    text='bank: the steep bank of a river'
+    vectors=embed_definitions(encoder,'bank',['bank: the steep <t>bank</t> of a river'])
+    torch.testing.assert_close(vectors,extract_word_embeddings(encoder,[text],[(16,20)],target_markers=False),atol=1e-5,rtol=1e-4)
+    assert not torch.allclose(vectors,embed_definitions(encoder,'bank',[text]),atol=1e-4)
 
 
 def test_long_context_layer_and_sentence_modes(encoder):

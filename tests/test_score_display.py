@@ -57,8 +57,8 @@ def test_amd_leads_and_is_compared_with_amd_within_each_corpus():
 
 def test_each_score_help_shows_its_animation():
     from PIL import Image, ImageSequence
-    from app.common import METRIC_HELP
-    folder = Path(__file__).resolve().parents[1] / 'app' / 'data' / 'score_help'
+    from semlens.app.common import METRIC_HELP
+    folder = Path(__file__).resolve().parents[1] / 'semlens' / 'app' / 'data' / 'score_help'
     frames = {'amd': 3, 'samd': 2, 'prt': 3, 'apd': 2}
     for metric, count in frames.items():
         with Image.open(folder / f'{metric}.gif') as gif:

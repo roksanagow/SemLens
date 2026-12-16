@@ -2,7 +2,7 @@
 from __future__ import annotations
 from copy import deepcopy
 import streamlit as st
-from app.annotation_store import reset_annotation_state, get_annotations, restore_annotations
+from semlens.app.annotation_store import reset_annotation_state, get_annotations, restore_annotations
 from semlens.timeline import year_order
 
 _DEFAULTS = {

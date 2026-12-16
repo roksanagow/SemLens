@@ -12,15 +12,15 @@ def separate_settings(tmp_path_factory, monkeypatch):
     Advanced options are on, so that every setting can be reached; the tests of
     the switch itself turn it off.
     """
-    import app.preferences as preferences
-    import app.autosave as autosave
+    import semlens.app.preferences as preferences
+    import semlens.app.autosave as autosave
     settings = tmp_path_factory.mktemp('settings') / 'settings.json'
     settings.write_text(json.dumps({'start_seen': True, 'advanced_options': True}))
     monkeypatch.setattr(preferences, 'PREFERENCES_FILE', settings)
     monkeypatch.setattr(autosave, 'AUTOSAVE_ROOT', tmp_path_factory.mktemp('autosave'))
     # Saved analyses and discoveries: a test sees only those it makes itself.
-    import app.ui_data as ui_data
-    import app.discover as discover
+    import semlens.app.ui_data as ui_data
+    import semlens.app.discover as discover
     storage = tmp_path_factory.mktemp('storage')
     monkeypatch.setattr(ui_data, 'STORAGE', storage)
     monkeypatch.setattr(discover, 'DISCOVER_ROOT', storage / 'discover')

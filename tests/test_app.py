@@ -13,7 +13,7 @@ from semlens.spaces import project_to_definition_space
 
 
 def seeded_app(corpora=3,definitions=3):
-    at=AppTest.from_file('app/app.py',default_timeout=30).run()
+    at=AppTest.from_file('semlens/app/app.py',default_timeout=30).run()
     data=load_from_sentences([f'The bank had example {i}.' for i in range(corpora*4)],'bank',
                             [f'corpus_{i//4}' for i in range(corpora*4)])
     torch.manual_seed(3)
@@ -188,7 +188,7 @@ def test_definition_axes_default_and_selected_coordinates_with_anchors():
     np.testing.assert_allclose(np.column_stack([anchors['x'],anchors['y']]),expected,atol=1e-6)
     widget(at,'selectbox','Vertical axis').set_value('PC1').run()
     fig,actual=coordinates()
-    from app.ui_explore import _pca_axes
+    from semlens.app.ui_explore import _pca_axes
     pcs,_=_pca_axes(space)
     np.testing.assert_allclose(actual[:,0],similarity[:,2],atol=1e-6)
     np.testing.assert_allclose(actual[:,1],pcs[:,0])
@@ -204,7 +204,7 @@ def test_existing_choose_axes_selection_migrates_to_definition_axes():
 
 
 def test_fetched_definitions_can_be_edited_applied_and_kept_across_navigation(monkeypatch):
-    import app.ui_definitions as ui
+    import semlens.app.ui_definitions as ui
     monkeypatch.setattr(ui,'fetch_wiktionary_entries',lambda *a,**kw:[('Noun','A financial institution'),('Noun','The edge of a river')])
     monkeypatch.setattr(ui,'get_model',lambda *a:SimpleNamespace(name='test/encoder'))
     embedded=[]
@@ -246,8 +246,32 @@ def test_fetched_definitions_can_be_edited_applied_and_kept_across_navigation(mo
     assert widget(at,'text_area','Edit definitions (one per line)').value=='Refetched definition'
 
 
+def test_definition_target_word_and_marks_reach_the_encoder_but_not_the_labels(monkeypatch):
+    import semlens.app.ui_definitions as ui
+    monkeypatch.setattr(ui,'get_model',lambda *a:SimpleNamespace(name='test/encoder'))
+    calls=[]
+    def embed(model,word,definitions,**kwargs):
+        calls.append((list(definitions),kwargs['target']))
+        return torch.eye(8)[:len(definitions)]
+    monkeypatch.setattr(ui,'embed_definitions',embed)
+    at,_=seeded_app(2)
+    at.session_state['embedded_usages'].metadata['model_id']='test/encoder'
+    widget(at,'button_group','Workspace').set_value('Definitions').run()
+    raw=['the <t>bank</t> of a river','money']
+    widget(at,'text_area','One definition per line').set_value('\n'.join(raw)).run()
+    assert any('Tokens averaged: “bank”' in c.value for c in at.caption)
+    widget(at,'text_input','Target word in the definitions').set_value('banks').run()
+    widget(at,'button','Create the definitions map').click().run()
+    assert not at.exception and not at.error
+    assert calls==[(['bank: the <t>bank</t> of a river','bank: money'],'banks')]
+    assert at.session_state['definitions_formatted']==['bank: the bank of a river','bank: money']
+    at.run()
+    assert widget(at,'text_input','Target word in the definitions').value=='banks'
+    assert at.session_state['definition_settings']['marked_definitions']==raw
+
+
 def test_definition_drafts_are_separate_for_dictionary_languages(monkeypatch):
-    import app.ui_definitions as ui
+    import semlens.app.ui_definitions as ui
     monkeypatch.setattr(ui,'fetch_wiktionary_entries',lambda *a,**kw:[])
     at,_=seeded_app(2)
     widget(at,'button_group','Workspace').set_value('Definitions').run()
@@ -368,7 +392,7 @@ def test_definition_readout_follows_usage_representation(representation,label):
 
 @pytest.mark.parametrize('representation',['word','sentence'])
 def test_save_only_word_embeddings_and_reopen_without_encoder(tmp_path,monkeypatch,representation):
-    import app.ui_data as ui
+    import semlens.app.ui_data as ui
     from semlens.projects import load_project
     monkeypatch.setattr(ui,'STORAGE',tmp_path)
     at,data=seeded_app(2)
@@ -390,7 +414,7 @@ def test_save_only_word_embeddings_and_reopen_without_encoder(tmp_path,monkeypat
     assert saved['data'].sentences==data.sentences
     assert torch.equal(saved['embedded'].embeddings,embedded.embeddings)
     assert saved['embedded'].metadata==embedded.metadata
-    fresh=AppTest.from_file('app/app.py',default_timeout=30).run()
+    fresh=AppTest.from_file('semlens/app/app.py',default_timeout=30).run()
     widget(fresh,'selectbox','Data source').set_value('Saved word embeddings').run()
     widget(fresh,'button','Open saved word embeddings').click().run()
     assert not fresh.exception
@@ -399,8 +423,8 @@ def test_save_only_word_embeddings_and_reopen_without_encoder(tmp_path,monkeypat
 
 
 def test_auto_annotation_consumes_events_once_and_undo_survives_rerun(monkeypatch):
-    import app.ui_annotations as ui
-    import app.annotation_store as store
+    import semlens.app.ui_annotations as ui
+    import semlens.app.annotation_store as store
     fake=SimpleNamespace(session_state={})
     monkeypatch.setattr(ui,'st',fake)
     monkeypatch.setattr(store,'st',fake)
@@ -417,7 +441,7 @@ def test_auto_annotation_consumes_events_once_and_undo_survives_rerun(monkeypatc
 
 
 def test_input_loads_forms_from_all_three_pasted_corpora():
-    at=AppTest.from_file('app/app.py',default_timeout=30).run()
+    at=AppTest.from_file('semlens/app/app.py',default_timeout=30).run()
     widget(at,'selectbox','Data source').set_value('Paste sentences').run()
     widget(at,'number_input','Number of corpora').set_value(3).run()
     widget(at,'text_input','Target word').set_value('run')
@@ -432,8 +456,8 @@ def test_input_loads_forms_from_all_three_pasted_corpora():
 
 
 def test_annotation_invalidation_preserves_labels_on_reembedding(monkeypatch):
-    import app.state as state
-    import app.annotation_store as store
+    import semlens.app.state as state
+    import semlens.app.annotation_store as store
     class State(dict):
         def __getattr__(self,name):return self[name]
         def __setattr__(self,name,value):self[name]=value
@@ -458,7 +482,7 @@ def test_annotation_invalidation_preserves_labels_on_reembedding(monkeypatch):
 
 
 def test_annotation_overlay_selection_does_not_label_unrelated_point(monkeypatch):
-    import app.components.scatter as scatter
+    import semlens.app.components.scatter as scatter
     event={'selection':{'points':[{'customdata':8,'point_index':0,'curve_number':3}],
                         'point_indices':[0],'lasso':[],'box':[]}}
     monkeypatch.setattr(scatter.st,'plotly_chart',lambda *a,**k:event)
@@ -494,7 +518,7 @@ def test_hover_handles_unbroken_tokens_and_targets_crossing_wrap_boundaries():
 
 @pytest.mark.parametrize('mode',['balanced','unequal','repeated'])
 def test_all_pair_heatmap_scores_follow_comparisons_and_corpus_reordering(mode):
-    from app.common import cached_corpus_scores,cached_comparison
+    from semlens.app.common import cached_corpus_scores,cached_comparison
     array=np.random.default_rng(3).normal(size=(9,5)).astype('float32')
     indices=((0,1),(2,3,4),(5,6,7,8))
     labels=('old','new','middle')
@@ -517,7 +541,7 @@ def test_all_pair_heatmap_scores_follow_comparisons_and_corpus_reordering(mode):
 
 
 def test_definition_heatmaps_adapt_to_observed_values():
-    from app.ui_definitions import definition_heatmap
+    from semlens.app.ui_definitions import definition_heatmap
     matrix=np.array([[1,.87],[.87,1]])
     chart=definition_heatmap(matrix,['a','b'],'similarity').data[0]
     assert chart.zauto is True
@@ -539,7 +563,7 @@ def test_annotation_review_excludes_unannotated_by_default():
 
 def test_sentence_pair_cells_keep_full_text_without_html_execution():
     import pandas as pd
-    from app.presentation import sentence_pair_html
+    from semlens.app.presentation import sentence_pair_html
     sentence='<img src=x onerror=alert(1)> '+('long text '*200)+'THE END'
     markup=sentence_pair_html(pd.DataFrame([[.2,sentence,'Another sentence']],columns=['Distance','Usage','Closest counterpart']))
     assert '<img' not in markup
@@ -552,7 +576,7 @@ def test_sentence_pair_cells_keep_full_text_without_html_execution():
     ('Saved analysis','projects','Open saved analysis'),
     ('Saved word embeddings','words','Open saved word embeddings')])
 def test_manage_saved_files_rename_collision_cancel_and_delete(tmp_path,monkeypatch,mode,scope,open_label):
-    import app.ui_data as ui
+    import semlens.app.ui_data as ui
     from semlens.projects import project_bytes,save_project
     monkeypatch.setattr(ui,'STORAGE',tmp_path)
     at,data=seeded_app(2)
@@ -603,7 +627,7 @@ def test_manage_saved_files_rename_collision_cancel_and_delete(tmp_path,monkeypa
 
 
 def test_open_edit_and_save_analysis_uses_current_name_and_protects_other_files(tmp_path,monkeypatch):
-    import app.ui_data as ui
+    import semlens.app.ui_data as ui
     from semlens.projects import project_bytes,save_project,load_project
     monkeypatch.setattr(ui,'STORAGE',tmp_path)
     at,data=seeded_app(2)
@@ -634,7 +658,7 @@ def test_open_edit_and_save_analysis_uses_current_name_and_protects_other_files(
     assert load_project(copy)['annotations']=={0:{'finance':None}}
     assert original.exists() and other.read_bytes()==content
     # A fresh session can reopen the renamed copy with its edited annotations.
-    fresh=AppTest.from_file('app/app.py',default_timeout=30).run()
+    fresh=AppTest.from_file('semlens/app/app.py',default_timeout=30).run()
     widget(fresh,'selectbox','Data source').set_value('Saved analysis').run()
     widget(fresh,'selectbox','Saved locally').set_value(copy).run()
     widget(fresh,'button','Open saved analysis').click().run()
@@ -676,7 +700,7 @@ def test_corpora_switched_off_in_the_legend_stay_off_across_views():
 
 
 def test_annotation_plot_has_selectable_corpus_traces_and_skips_hidden_corpora(monkeypatch):
-    import app.components.scatter as scatter
+    import semlens.app.components.scatter as scatter
     captured={}
     # A lasso drawn over everything, reported without explicit points.
     event={'selection':{'points':[],'point_indices':[],'box':[],
@@ -778,12 +802,12 @@ def test_inspector_chooses_pair_and_finds_closest_usages_in_other_corpora():
 
 
 def test_occurrence_cap_accepts_all_or_a_positive_number():
-    from app.ui_data import _parse_cap
+    from semlens.app.ui_data import _parse_cap
     assert [_parse_cap(text) for text in ['all',' All ','','0','500','1,000']]==[0,0,0,0,500,1000]
     for text in ['-5','many','2.5']:
         with pytest.raises(ValueError,match='“all” or a positive whole number'):
             _parse_cap(text)
-    at=AppTest.from_file('app/app.py',default_timeout=30).run()
+    at=AppTest.from_file('semlens/app/app.py',default_timeout=30).run()
     widget(at,'selectbox','Data source').set_value('Paste sentences').run()
     assert widget(at,'text_input','Maximum usages per corpus').value=='all'
     widget(at,'text_input','Target word').set_value('bank')
@@ -822,7 +846,7 @@ def test_score_heatmaps_print_a_number_in_every_cell(count):
 
 
 def test_sidebar_shows_new_data_immediately_and_keeps_the_load_message():
-    at=AppTest.from_file('app/app.py',default_timeout=30).run()
+    at=AppTest.from_file('semlens/app/app.py',default_timeout=30).run()
     widget(at,'selectbox','Data source').set_value('Paste sentences').run()
     widget(at,'text_input','Target word').set_value('bank')
     at.text_area[0].set_value('The bank is open.\nA river bank.')
@@ -857,7 +881,7 @@ def test_manual_definition_draft_and_source_survive_navigation():
 
 
 def test_fetched_definitions_can_be_narrowed_by_part_of_speech(monkeypatch):
-    import app.ui_definitions as ui
+    import semlens.app.ui_definitions as ui
     monkeypatch.setattr(ui,'fetch_wiktionary_entries',lambda *a,**kw:[('Noun','A financial institution'),('Verb','To tilt an aircraft'),('Noun','The edge of a river')])
     at,_=seeded_app(2)
     widget(at,'button_group','Workspace').set_value('Definitions').run()
@@ -915,14 +939,14 @@ def test_annotation_export_keeps_extra_columns_from_the_usage_table():
     assert plain.usages[0].usage_id==data.usages[0].usage_id
     embedded=embedded_usages_from_precomputed(data,torch.eye(2))
     assert load_project(project_bytes(data,embedded))['data'].usages[0].metadata==data.usages[0].metadata
-    at=AppTest.from_file('app/app.py',default_timeout=30).run()
+    at=AppTest.from_file('semlens/app/app.py',default_timeout=30).run()
     for k,v in {'target_word_data':data,'target_word':'bank','embedded_usages':embedded,'corpus_order':data.corpus_labels,
                 'corpus_labels':data.corpus_labels,'data_revision':1}.items():
         at.session_state[k]=v
     at.session_state['_annotation_store']={'annotations':{0:'finance'},'sense_classes':['finance'],'active_sense_class':'finance','history':[]}
     widget(at,'button_group','Workspace').set_value('Annotation').run()
     assert not at.exception
-    from app.ui_annotations import annotation_table
+    from semlens.app.ui_annotations import annotation_table
     exported=annotation_table(data,{0:'finance'})
     assert exported.loc[0,['sense','date','title','source_sense','url']].tolist()==['finance','1999-05-10','Opening hours','money','https://example.org/a']
     assert exported.loc[1,['sense','date','title']].tolist()==['','2021-02-01','']
@@ -953,7 +977,7 @@ def test_search_rings_matching_usages_in_the_annotation_plot():
 
 def test_target_is_highlighted_in_evidence_tables():
     import pandas as pd
-    from app.presentation import sentence_pair_html,nearest_usage_html
+    from semlens.app.presentation import sentence_pair_html,nearest_usage_html
     usage='A <b>bank</b> by the river bank.'
     frame=pd.DataFrame([[.2,usage,'The bank closed.',(usage.rfind('bank'),usage.rfind('bank')+4),(4,8)]],
                        columns=['Distance','Usage','Closest counterpart','Usage span','Counterpart span'])
@@ -982,7 +1006,7 @@ def test_change_over_time_and_scores_follow_chronology_and_legend():
     assert len(charts)==1
     trend=charts[0]['data']
     assert len(trend)==2 and trend[0]['x']==['corpus_1','corpus_2','corpus_3','corpus_4']
-    from app.common import cached_comparison
+    from semlens.app.common import cached_comparison
     vectors=at.session_state['embedded_usages'].embeddings.numpy()
     def score(a,b,metric='amd'):
         return cached_comparison(vectors[a*4:a*4+4],vectors[b*4:b*4+4],(f'corpus_{a}',f'corpus_{b}'),'cosine','balanced',20,42).summary.loc[metric,'mean']
@@ -1026,7 +1050,7 @@ def test_pca_axes_report_their_share_of_the_variation_and_help_explains_views():
 
 
 def test_first_screen_guides_a_new_user_and_offers_an_example():
-    at=AppTest.from_file('app/app.py',default_timeout=60).run()
+    at=AppTest.from_file('semlens/app/app.py',default_timeout=60).run()
     guide=next(e for e in at.expander if e.label=='New here? How SemLens works')
     assert guide.proto.expanded
     assert any(e.label=='Glossary' for e in at.sidebar.expander)
@@ -1048,7 +1072,7 @@ def test_first_screen_guides_a_new_user_and_offers_an_example():
 
 
 def test_review_shows_frequencies_forms_and_a_sortable_concordance():
-    at=AppTest.from_file('app/app.py',default_timeout=30).run()
+    at=AppTest.from_file('semlens/app/app.py',default_timeout=30).run()
     widget(at,'selectbox','Data source').set_value('Paste sentences').run()
     widget(at,'text_input','Target word').set_value('bank')
     widget(at,'text_input','Other forms (optional)').set_value('bank*')
@@ -1101,7 +1125,7 @@ def test_plot_options_set_components_and_projection_settings(monkeypatch):
     traces=[t for t in fig['data'] if t.get('name','').startswith('corpus_')]
     actual=np.concatenate([np.column_stack([t['x'],t['y']]) for t in traces])
     np.testing.assert_allclose(np.abs(actual),np.abs(expected),atol=1e-4)
-    import app.common as common
+    import semlens.app.common as common
     calls=[]
     def fake(array,method='pca',**settings):
         calls.append((method,settings))
@@ -1144,14 +1168,14 @@ def test_display_settings_change_points_palette_and_order():
     widget(at,'button_group','Workspace').set_value('Data & Model').run()
     widget(at,'button','Order by name').click().run()
     assert at.session_state['corpus_order']==['corpus_0','corpus_1','corpus_2']
-    from app.common import natural_sort_key
+    from semlens.app.common import natural_sort_key
     assert sorted(['corpus_10','corpus_2','1999-2003','2004'],key=natural_sort_key)==['1999-2003','2004','corpus_2','corpus_10']
 
 
 def test_annotation_tools_rename_import_and_show_remaining(monkeypatch):
     import pandas as pd
-    import app.ui_annotations as ui
-    import app.annotation_store as store
+    import semlens.app.ui_annotations as ui
+    import semlens.app.annotation_store as store
     at,data=seeded_app(2)
     at.session_state['_annotation_store']={'annotations':{0:'finance',1:'money',5:'river'},'sense_classes':['finance','money','river'],
                                           'active_sense_class':'money','history':[]}
@@ -1212,7 +1236,7 @@ def test_annotation_list_shows_concordance_lines_with_their_senses():
 
 
 def test_storage_folder_for_checkout_install_and_override(tmp_path):
-    from app.common import storage_folder
+    from semlens.app.common import storage_folder
     checkout=tmp_path/'repo'; checkout.mkdir(); (checkout/'pyproject.toml').write_text('')
     installed=tmp_path/'site-packages'; installed.mkdir()
     home=tmp_path/'home'

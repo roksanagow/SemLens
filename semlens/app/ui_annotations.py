@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import streamlit as st
-from app.annotation_store import (get_annotations,get_sense_classes,get_active_sense_class,add_sense_class,
+from semlens.app.annotation_store import (get_annotations,get_sense_classes,get_active_sense_class,add_sense_class,
     set_active_sense_class,remove_sense_class,set_label,remove_sense,remove_annotation,clear_annotations,
     remember_annotations,undo_annotations,rename_sense_class,get_options,set_option,get_active_rating,
     set_active_rating,keep_first_senses)
@@ -22,12 +22,12 @@ from semlens.annotations import (MAX_SCALE,MIN_SCALE,SENSE_SEPARATOR,counts_towa
     normalise_annotations,parse_rating,with_several_senses)
 from semlens.utils import keyword_in_context,usage_search_pattern
 import plotly.graph_objects as go
-from app.ui_explore import render_plot
-from app.common import STORAGE,ordered_labels
-from app.paths import DEMO
-from app.grouping import current_view,loaded_words,render_grouping_controls,words_active
+from semlens.app.ui_explore import render_plot
+from semlens.app.common import STORAGE,ordered_labels
+from semlens.app.paths import DEMO
+from semlens.app.grouping import current_view,loaded_words,render_grouping_controls,words_active
 from semlens.projects import load_project
-from app.presentation import readable_table,plot_chart
+from semlens.app.presentation import readable_table,plot_chart
 from semlens.utils import get_palette
 
 NO_SENSE='—'
@@ -437,7 +437,7 @@ def render_annotations():
             st.rerun()
     render_sense_frequencies(vdata,vann,classes,hide_groups,view.noun)
     if DEMO:
-        from app.demo import render_human_comparison
+        from semlens.app.demo import render_human_comparison
         render_human_comparison(data,annotations)
     with st.expander('Review and export annotations'):
         include_all=st.checkbox('Include unannotated usages',value=False)
@@ -456,7 +456,7 @@ def render_annotations():
                        +('its rating (blank when the usage does not have that sense).' if _graded() else '1 when the usage has that sense and 0 otherwise.'))
         on_click='rerun'
         if DEMO:
-            from app.demo import mark_downloaded as on_click  # ticks the tour's last step
+            from semlens.app.demo import mark_downloaded as on_click  # ticks the tour's last step
         st.download_button('Download annotation CSV',data=df.to_csv(index=False),file_name=f'{data.word}_annotations.csv',mime='text/csv',
                            on_click=on_click)
 
@@ -809,7 +809,7 @@ def render_previous_annotations(data):
                      key='previous_annotations_load'):
             try:
                 if not loaded:
-                    from app.ui_data import _load_snapshot
+                    from semlens.app.ui_data import _load_snapshot
                     snapshot=load_project(choice if upload is None else upload)
                     _load_snapshot(snapshot,analysis_path=choice,analysis_name=None if upload is None else Path(upload.name).stem)
                     name=(choice.stem if upload is None else Path(upload.name).stem)

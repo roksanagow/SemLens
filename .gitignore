@@ -51,8 +51,8 @@ demo/definitions/
 
 # Guardian article text, collected with an Open Platform developer key: kept locally, not redistributed
 # (see docs/guardian-collection.md). The example's embeddings are computed from it.
-app/data/bubble_usages.csv
-app/data/bubble_embeddings.npz
+semlens/app/data/bubble_usages.csv
+semlens/app/data/bubble_embeddings.npz
 testing_texts/bubble_usages.csv
 docs/talk/draft_senses.csv
 

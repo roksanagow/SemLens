@@ -103,7 +103,7 @@ def current_view(data):
     if not words_active(data):
         return View(data,None,'corpus',data.corpus_list if data is not None else [])
     words,word_order=loaded_words(data)
-    from app.common import ordered_labels
+    from semlens.app.common import ordered_labels
     corpus_order=ordered_labels(data)
     by=group_by(data)
     if by=='word':
@@ -138,7 +138,7 @@ def render_grouping_controls(data,key):
     if not words_active(data):
         return
     words,word_order=loaded_words(data)
-    from app.common import ordered_labels
+    from semlens.app.common import ordered_labels
     corpus_order=ordered_labels(data)
     with st.container(border=True,key=f'grouping_{key}'):
         cols=st.columns([2,3])

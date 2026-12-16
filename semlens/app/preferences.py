@@ -15,9 +15,9 @@ import os
 import tempfile
 from pathlib import Path
 import streamlit as st
-from app.paths import DEMO,STORAGE
-from app.ui_data import MODEL_PRESETS
-from app.discover import MODELS as DISCOVER_MODELS
+from semlens.app.paths import DEMO,STORAGE
+from semlens.app.ui_data import MODEL_PRESETS
+from semlens.app.discover import MODELS as DISCOVER_MODELS
 
 PREFERENCES_FILE=STORAGE/'settings.json'
 

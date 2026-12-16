@@ -7,8 +7,8 @@ import numpy as np
 import torch
 from streamlit.testing.v1 import AppTest
 
-import app.autosave as autosave
-import app.preferences as preferences
+import semlens.app.autosave as autosave
+import semlens.app.preferences as preferences
 from semlens.data_loading import load_from_sentences
 from semlens.embeddings import embedded_usages_from_precomputed
 from semlens.spaces import project_to_definition_space
@@ -24,7 +24,7 @@ def labels(at, kind='button'):
 
 def seeded(annotated=True, definitions=2):
     """An app with a small analysis open: embedded usages of 'bank', definitions and annotations."""
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     data = load_from_sentences([f'The bank had example {i}.' for i in range(8)], 'bank', [f'corpus_{i//4}' for i in range(8)])
     torch.manual_seed(3)
     vectors = torch.randn(len(data), 8)
@@ -52,12 +52,12 @@ def slots():
 
 def test_the_start_page_opens_on_the_first_visit_only():
     preferences.PREFERENCES_FILE.unlink()
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     assert not at.exception
     assert any(t.value == 'Welcome to SemLens' for t in at.title)
     assert {'Try the example', 'Use my own texts', 'Open saved work', 'Start with my texts', 'Open a saved discovery'} <= set(labels(at))
     assert json.loads(preferences.PREFERENCES_FILE.read_text())['start_seen'] is True
-    later = AppTest.from_file('app/app.py', default_timeout=60).run()
+    later = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     assert not any(t.value == 'Welcome to SemLens' for t in later.title)
     # It comes back from the sidebar, and choosing a section closes it.
     next(b for b in later.sidebar.button if b.label == 'Start page').click().run()
@@ -68,7 +68,7 @@ def test_the_start_page_opens_on_the_first_visit_only():
 
 def test_the_example_opens_at_once_in_explore_without_a_model():
     preferences.PREFERENCES_FILE.unlink()
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     widget(at, 'button', 'Try the example').click().run()
     assert not at.exception
     assert at.session_state['workspace'] == 'Explore' and at.session_state['section'] == 'Analyse a word'
@@ -86,7 +86,7 @@ def test_the_start_page_choices_lead_to_the_right_places():
                          ('Open saved work', lambda s: s['workspace'] == 'Data & Model' and s['_data_source'] == 'Saved analysis'),
                          ('Start with my texts', lambda s: s['section'] == 'Discover related words' and s['dv_step'] == 'Corpora'),
                          ('Open a saved discovery', lambda s: s['dv_source_choice'] == 'A saved discovery')]:
-        at = AppTest.from_file('app/app.py', default_timeout=60).run()
+        at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
         next(b for b in at.sidebar.button if b.label == 'Start page').click().run()
         widget(at, 'button', label).click().run()
         assert not at.exception and check(at.session_state), label
@@ -94,7 +94,7 @@ def test_the_start_page_choices_lead_to_the_right_places():
 
 
 def test_the_packaged_example_embeddings_match_its_sentences():
-    from app.ui_data import EXAMPLE_FORMS, EXAMPLE_PATH, EXAMPLE_TIME, EXAMPLE_VECTORS, EXAMPLE_WORD, _example_embeddings
+    from semlens.app.ui_data import EXAMPLE_FORMS, EXAMPLE_PATH, EXAMPLE_TIME, EXAMPLE_VECTORS, EXAMPLE_WORD, _example_embeddings
     from semlens.data_loading import load_from_csv
     data = load_from_csv(EXAMPLE_PATH, EXAMPLE_WORD, forms=EXAMPLE_FORMS, time_col=EXAMPLE_TIME)
     with np.load(EXAMPLE_VECTORS, allow_pickle=False) as saved:
@@ -116,7 +116,7 @@ def status_text(at):
 
 
 def test_the_status_line_names_the_next_step():
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     assert 'no usages loaded' in status_text(at) and 'choose a data source and load the usages' in status_text(at)
     at.button_group(key='workspace').set_value('Explore').run()
     widget(at, 'button', 'Load usages').click().run()
@@ -130,7 +130,7 @@ def test_the_status_line_names_the_next_step():
 
 
 def test_discover_has_a_status_line_too():
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     at.sidebar.radio(key='section').set_value('Discover related words').run()
     assert 'corpora not read' in status_text(at) and 'no seeds' in status_text(at)
     at.button_group(key='dv_step').set_value('Seeds').run()
@@ -192,7 +192,7 @@ def test_an_earlier_session_is_offered_and_continues_without_a_model():
     at, data = seeded()
     at.button_group(key='workspace').set_value('Definitions').run()
     original = at.session_state['embedded_usages'].embeddings
-    later = AppTest.from_file('app/app.py', default_timeout=60).run()
+    later = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     assert any(m.value == '**Continue where you left off?**' for m in later.markdown)
     assert any('“bank” · 8 usages · embedded with model · 2 definitions · 2 annotated in 2 senses' in m.value for m in later.markdown)
     widget(later, 'button', 'Continue').click().run()
@@ -216,7 +216,7 @@ def test_starting_afresh_and_only_two_sessions_are_kept():
     seeded()
     seeded()
     assert len(slots()) == 2
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     assert sum(label == 'Continue' for label in labels(at)) == 2
     widget(at, 'button', 'No, start afresh').click().run()
     assert 'Continue' not in labels(at)
@@ -232,7 +232,7 @@ def test_without_disk_space_the_embeddings_are_skipped_but_annotations_kept(monk
     assert state['files']['vectors'] is None and state['skipped'] == ['vectors']
     at.run()
     assert 'without the embeddings' in status_text(at)
-    later = AppTest.from_file('app/app.py', default_timeout=60).run()
+    later = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     widget(later, 'button', 'Continue').click().run()
     assert not later.exception
     assert later.session_state['embedded_usages'] is None and later.session_state['workspace'] == 'Data & Model'
@@ -252,7 +252,7 @@ def test_a_folder_that_cannot_be_written_turns_autosave_off_quietly(monkeypatch,
 
 
 def test_discover_offers_the_most_recently_changed_discovery(tmp_path):
-    import app.discover as discover
+    import semlens.app.discover as discover
     from semlens.discover.project import Discovery
     for name in ('older', 'newer'):
         folder = discover.DISCOVER_ROOT / name
@@ -262,7 +262,7 @@ def test_discover_offers_the_most_recently_changed_discovery(tmp_path):
         Discovery(folder, name, seed_words=['bubble'], marks={1: True}).save()
         if name == 'older':
             os.utime(folder / 'discovery.json', (1e9, 1e9))
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     at.sidebar.radio(key='section').set_value('Discover related words').run()
     assert any('“newer” · 12 usages in 2 corpora · seeds: bubble · 1 usage marked' in m.value for m in at.markdown)
     widget(at, 'button', 'No, start afresh').click().run()
@@ -292,7 +292,7 @@ def test_loading_other_usages_asks_first_when_work_is_unsaved():
 
 
 def test_saving_first_keeps_the_earlier_analysis():
-    import app.ui_data as ui
+    import semlens.app.ui_data as ui
     at, data = seeded()
     load_other_word(at)
     widget(at, 'button', 'Save it, then continue').click().run()
@@ -315,7 +315,7 @@ def test_no_question_when_the_same_word_is_loaded_again_without_definitions():
 
 
 def test_saving_marks_the_work_as_saved():
-    import app.ui_data as ui
+    import semlens.app.ui_data as ui
     at, data = seeded()
     widget(at, 'button', 'Prepare analysis file').click().run()
     widget(at, 'button', 'Save analysis locally').click().run()
@@ -332,7 +332,7 @@ def without_advanced_options():
 
 def test_without_advanced_options_the_model_and_score_settings_are_hidden():
     without_advanced_options()
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     assert not at.exception and at.session_state['advanced_options'] is False
     assert 'Language model' not in labels(at, 'selectbox') and 'Layer (-1 = final output)' not in labels(at, 'number_input')
     assert any('Model: XL-LEXEME, final layer' in c.value for c in at.caption)
@@ -367,7 +367,7 @@ def test_score_settings_sit_next_to_the_scores_and_are_shared():
 
 def test_the_start_page_switch_sets_advanced_options():
     preferences.PREFERENCES_FILE.unlink()
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     assert at.session_state['advanced_options'] is False
     at.toggle(key='_advanced_start').set_value(True).run()
     assert at.session_state['advanced_options'] is True
@@ -377,7 +377,7 @@ def test_the_start_page_switch_sets_advanced_options():
 
 def test_discover_hides_its_model_and_scoring_settings_without_advanced_options():
     without_advanced_options()
-    at = AppTest.from_file('app/app.py', default_timeout=60)
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60)
     at.session_state['source_texts'] = {'a': 'The bubble of friends. ' * 6, 'b': 'The silo of friends. ' * 6}
     at.run()
     at.sidebar.radio(key='section').set_value('Discover related words').run()
@@ -390,7 +390,7 @@ def test_discover_hides_its_model_and_scoring_settings_without_advanced_options(
 
 
 def test_loading_shows_the_counts_under_the_load_button():
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     widget(at, 'selectbox', 'Data source').set_value('Paste sentences').run()
     widget(at, 'text_input', 'Target word').set_value('bank')
     at.text_area[0].set_value('The bank was shut.\nTwo banks met.')
@@ -408,7 +408,7 @@ def test_corpora_named_by_years_are_put_in_time_order():
     from semlens.timeline import year_order
     assert year_order(['2020–2021', '1999', '2004-2009']) == ['1999', '2004-2009', '2020–2021']
     assert year_order(['1999', 'modern']) is None and year_order(['1999']) is None
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     widget(at, 'selectbox', 'Data source').set_value('Paste sentences').run()
     widget(at, 'text_input', 'Target word').set_value('bank')
     widget(at, 'text_input', 'Corpus name').set_value('2010')
@@ -421,7 +421,7 @@ def test_corpora_named_by_years_are_put_in_time_order():
 
 
 def test_discover_reads_corpora_named_by_years_in_time_order(tmp_path):
-    at = AppTest.from_file('app/app.py', default_timeout=60)
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60)
     at.session_state['source_texts'] = {'2020': 'The bubble of friends. ' * 6, '1999': 'The silo of friends. ' * 6}
     at.run()
     at.sidebar.radio(key='section').set_value('Discover related words').run()
@@ -441,7 +441,7 @@ def test_the_annotation_guide_ticks_off_steps_and_can_be_turned_off():
     # Hidden for now: back in a later session; turned off: remembered.
     widget(at, 'button', 'Hide for now').click().run()
     assert not any(m.value == '**How to annotate, step by step**' for m in at.markdown)
-    later = AppTest.from_file('app/app.py', default_timeout=60).run()
+    later = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     later.session_state['workspace'] = 'Annotation'
     widget(later, 'button', 'Continue').click().run()
     assert any(m.value == '**How to annotate, step by step**' for m in later.markdown)

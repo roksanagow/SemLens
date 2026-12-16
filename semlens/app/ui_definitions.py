@@ -7,16 +7,16 @@ import textwrap
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
-from semlens.definitions import format_definitions,fetch_wiktionary_entries,embed_definitions,definition_inputs
+from semlens.definitions import format_definitions,fetch_wiktionary_entries,embed_definitions,definition_inputs,strip_target_marks
 from semlens.spaces import project_to_definition_space
 from semlens.embeddings import mark_target
-from app.common import get_model
-from app.paths import DEMO
-from app.costs import model_is_downloaded
-from app.state import reset_downstream_of
-from app.ui_explore import render_plot,render_comparison,render_definition_distribution
-from app.grouping import current_view,render_grouping_controls,words_active
-from app.presentation import plot_chart,readable_table
+from semlens.app.common import get_model
+from semlens.app.paths import DEMO
+from semlens.app.costs import model_is_downloaded
+from semlens.app.state import reset_downstream_of
+from semlens.app.ui_explore import render_plot,render_comparison,render_definition_distribution
+from semlens.app.grouping import current_view,render_grouping_controls,words_active
+from semlens.app.presentation import plot_chart,readable_table
 import pandas as pd
 
 
@@ -79,7 +79,7 @@ def render_definitions():
         st.caption('With different words, one set of definitions serves as shared axes for all of them. By default each definition is read '
                    'on its own, as a whole sentence (Definition only, Whole input under Advanced definition settings), so it is not tied to one word.')
     if DEMO:
-        from app.demo import render_prepared_definitions
+        from semlens.app.demo import render_prepared_definitions
         raw=render_prepared_definitions()
     else:
         raw=_definition_inputs(data,eu,several)
@@ -96,7 +96,7 @@ def render_definitions():
     render_plot(view.data,shown,key='defs',definition_labels=labels,hover_notes=view.hover_notes(),
                 download_columns=view.download_columns(),noun=view.noun)
     render_definition_distribution(view.data,shown,labels)
-    from app.annotation_store import get_annotations
+    from semlens.app.annotation_store import get_annotations
     render_comparison(view.data,shown,key='defs',definition_labels=labels,noun=view.noun,annotations=view.annotations(get_annotations()))
     with st.expander('Definition similarity and correlation',key='definition_heatmaps',on_change='rerun') as panel:
         if panel.open:
@@ -202,13 +202,19 @@ def _definition_inputs(data,eu,several):
         default=next((name for name,template in presets.items() if template==current),'Custom')
         preset=st.selectbox('Input format',list(presets),index=list(presets).index(default))
         template=st.text_input('Template',value=current,help='Use {word} and {definition}.') if preset=='Custom' else presets[preset]
+        target=data.word
+        if '{word}' in template:
+            target=st.text_input('Target word in the definitions',value=settings.get('target_word') or data.word,
+                                 help='What is written at {word}, for example another form of the word. Empty: the analysed word.').strip() or data.word
         readouts=['Target word','Whole input']
         default_readout=settings.get('readout',eu.metadata.get('representation','word'))
         readout_label=st.selectbox('Representation to extract',readouts,index=1 if default_readout=='sentence' or preset=='Definition only' else 0,
                                   key=f'def_readout_{st.session_state.data_revision}_{eu.metadata.get("representation","word")}_{preset}',
                                   help='Defaults to the representation used for the usages. You can override it here.')
         readout='word' if readout_label=='Target word' else 'sentence'
-        st.caption('Definitions use the same encoder and layer as the usages. Whole input averages the text-token vectors.')
+        st.caption('Definitions use the same encoder and layer as the usages. Whole input averages the text-token vectors. '
+                   'Target word averages the tokens of the word the template adds. To use words inside a definition instead, put '
+                   '`<t>` and `</t>` around them in the list above: `a <t>bubble</t> of gas in a liquid`.')
         model_id=eu.metadata.get('model_id','')
         if not model_id:
             model_id=st.text_input('Original embedding model ID',help='Use the encoder that produced the uploaded usage vectors.')
@@ -218,10 +224,17 @@ def _definition_inputs(data,eu,several):
         st.caption(f'Model: {model_id or "not specified"} · Layer: {layer}')
         if raw:
             try:
-                preview,spans=definition_inputs(data.word,raw[:1],template=template,readout=readout)
-                st.code(mark_target(preview[0],spans[0])[0] if markers else preview[0],language=None)
+                inputs,spans=definition_inputs(data.word,format_definitions(data.word,raw),template=template,readout=readout,target=target)
+                # The first input shows the template; those with their own marked words are all worth checking.
+                own=[i for i,text in enumerate(format_definitions(data.word,raw)) if text!=strip_target_marks(text)]
+                previewed=own or [0]
+                st.code('\n'.join(mark_target(inputs[i],spans[i])[0] if markers else inputs[i] for i in previewed),language=None)
+                if readout=='word':
+                    pooled=list(dict.fromkeys(inputs[i][slice(*spans[i])] for i in previewed))
+                    st.caption('Tokens averaged: '+', '.join(f'“{text}”' for text in pooled)+'.')
                 if markers:
-                    st.caption('The usages were embedded with XL-LEXEME target markers, so the word added by the template is marked in the same way. A word inside the definition text is never marked.')
+                    st.caption('The usages were embedded with XL-LEXEME target markers, so the target of each definition is marked in the same way. '
+                               'A word inside the definition text is marked only if you mark it yourself.')
             except ValueError as exc:
                 st.info(str(exc))
     current=st.session_state.definitions_raw
@@ -239,20 +252,24 @@ def _definition_inputs(data,eu,several):
                 raise ValueError('Specify the original encoder in Advanced definition settings.')
             formatted=format_definitions(data.word,raw)
             # Validate the template before loading a model.
-            definition_inputs(data.word,formatted,template=template,readout=readout)
+            definition_inputs(data.word,formatted,template=template,readout=readout,target=target)
             with st.spinner('Embedding definitions…'):
                 model=get_model(model_id,eu.metadata.get('revision'))
                 vectors=embed_definitions(model,data.word,formatted,layer=layer,template=template,readout=readout,
-                                         max_length=int(eu.metadata.get('max_length',256)),target_markers=markers)
+                                         max_length=int(eu.metadata.get('max_length',256)),target_markers=markers,target=target)
                 if vectors.shape[1]!=eu.dim:
                     raise ValueError('The selected model does not match the uploaded embedding dimensions.')
                 projected=project_to_definition_space(eu.embeddings,vectors)
             reset_downstream_of('definitions')
             st.session_state.definitions_raw=raw
-            st.session_state.definitions_formatted=formatted
+            # Labels and downloads show the definitions without the marks.
+            st.session_state.definitions_formatted=[strip_target_marks(text) for text in formatted]
             st.session_state.definition_embeddings=vectors
             st.session_state.def_space_all=projected
-            st.session_state.definition_settings={'template':template,'readout':readout,'model_id':model.name,'layer':layer,'target_markers':markers}
+            st.session_state.definition_settings={'template':template,'readout':readout,'model_id':model.name,'layer':layer,'target_markers':markers,'target_word':target}
+            if any(text!=strip_target_marks(text) for text in raw):
+                # A saved analysis keeps only the plain definitions; this brings the marks back into the editor.
+                st.session_state.definition_settings['marked_definitions']=raw
             st.success(f'Created {len(formatted)} definition dimensions.')
         except Exception as exc:
             st.error(str(exc))

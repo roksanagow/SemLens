@@ -17,19 +17,19 @@ from semlens.words import MAX_WORDS,default_word,entry_counts,word_names
 from semlens.data_loading import (TargetWordData,normalise_forms,corpus_sentences,select_usages,load_from_csv,times_from_corpus_names,
                                   validate_corpus_names,validate_embeddings,decode_text,count_words)
 from semlens.corpus_files import load_corpus_inputs,table_delimiter,TABLE_FILE_TYPES
-from app.corpus_uploads import UPLOAD_SOURCE,corpus_uploads
+from semlens.app.corpus_uploads import UPLOAD_SOURCE,corpus_uploads
 from semlens.utils import keyword_in_context,usage_search_pattern
 from semlens.embeddings import embed_usages,embedded_usages_from_precomputed
 from semlens.corpus_store import (CorpusCache,list_corpus_caches,estimate_storage,create_corpus_cache,format_bytes)
 from semlens.projects import project_bytes,load_project,save_project,project_filename,rename_project,delete_project
 from semlens.spaces import project_to_definition_space
-from app.state import set_data,reset_downstream_of
-from app.annotation_store import get_annotations,get_sense_classes,get_options,restore_annotations
-from app.common import ROOT,STORAGE,get_model,show_usage,ordered_labels,advanced,natural_sort_key
+from semlens.app.state import set_data,reset_downstream_of
+from semlens.app.annotation_store import get_annotations,get_sense_classes,get_options,restore_annotations
+from semlens.app.common import ROOT,STORAGE,get_model,show_usage,ordered_labels,advanced,natural_sort_key
 from semlens.resources import count_tokens,embedding_cost
-from app.costs import (MODEL_SIZES,_hub_model_size,_folder_weights,cost_check,known_speed,model_profile,
+from semlens.app.costs import (MODEL_SIZES,_hub_model_size,_folder_weights,cost_check,known_speed,model_profile,
                        device_kind,measure_speed,remember_speed,model_is_downloaded)
-from app.presentation import readable_table,concordance_html
+from semlens.app.presentation import readable_table,concordance_html
 
 
 # Shipped inside the package so that an installed copy has it too. Public-domain fiction from Project Gutenberg,
@@ -394,6 +394,9 @@ def _load_snapshot(snapshot, *, analysis_path=None, analysis_name=None):
     for key in SAVED_SETTINGS:
         if key in settings:
             st.session_state[key]=settings[key]
+    marked=(settings.get('definition_settings') or {}).get('marked_definitions')
+    if marked and snapshot['definitions']:
+        st.session_state.definitions_raw=list(marked)
     restore_annotations(snapshot['annotations'],snapshot['sense_classes'],snapshot.get('annotation_options'))
     st.session_state.pop('_corpus_stats',None)
     # Which input these source texts came from, so they are offered again only there.

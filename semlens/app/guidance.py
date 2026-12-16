@@ -1,11 +1,11 @@
 """Orientation: the start page, the status line under the tabs, and the offer to continue earlier work."""
 from __future__ import annotations
 import streamlit as st
-from app.annotation_store import get_annotations
-from app.common import ADVANCED_HELP
-from app.corpus_uploads import UPLOAD_SOURCE
-from app.autosave import autosave_status, recoverable, restore, when
-from app.paths import DEMO
+from semlens.app.annotation_store import get_annotations
+from semlens.app.common import ADVANCED_HELP
+from semlens.app.corpus_uploads import UPLOAD_SOURCE
+from semlens.app.autosave import autosave_status, recoverable, restore, when
+from semlens.app.paths import DEMO
 
 PAGES = ['Data & Model', 'Explore', 'Definitions', 'Annotation']
 ABOUT = ('SemLens shows how a word is used in different collections of texts (corpora), such as different periods or genres, '
@@ -54,7 +54,7 @@ def _go_discover(source=None):
 
 
 def _try_example():
-    from app.ui_data import EXAMPLE_SOURCE, EXAMPLE_WORD, load_example, unsaved_work
+    from semlens.app.ui_data import EXAMPLE_SOURCE, EXAMPLE_WORD, load_example, unsaved_work
     if unsaved_work(EXAMPLE_WORD):
         # Data & Model asks first what to do with the open work.
         _go_analyse('Data & Model', EXAMPLE_SOURCE)
@@ -71,7 +71,7 @@ def _try_example():
 
 def render_start_page():
     if DEMO:
-        from app.demo import render_demo_start_page
+        from semlens.app.demo import render_demo_start_page
         render_demo_start_page()
         return
     st.title('Welcome to SemLens')
@@ -86,7 +86,7 @@ def render_start_page():
     with left.container(border=True, key='start_analyse'):
         st.markdown('#### Analyse a word')
         st.caption('How one word, or a few, are used in each corpus: maps of the usages, scores, definitions and your own annotation.')
-        from app.ui_data import EXAMPLE_PATH, EXAMPLE_SUMMARY
+        from semlens.app.ui_data import EXAMPLE_PATH, EXAMPLE_SUMMARY
         if EXAMPLE_PATH.is_file():
             st.button('Try the example', type='primary', icon=':material/play_arrow:', on_click=_try_example, key='start_example',
                       help=EXAMPLE_SUMMARY)
@@ -125,7 +125,7 @@ def status_line(items, following, go, key, note=None):
 
 
 def _model_name(model_id):
-    from app.common import model_name
+    from semlens.app.common import model_name
     return model_name(model_id)
 
 

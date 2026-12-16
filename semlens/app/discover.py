@@ -20,7 +20,7 @@ import streamlit as st
 from semlens.corpus_store import CorpusCache,list_corpus_caches
 from semlens.data_loading import decode_text,validate_corpus_names
 from semlens.corpus_files import combine_texts,table_delimiter,TABLE_FILE_TYPES
-from app.corpus_uploads import UPLOAD_SOURCE,corpus_uploads
+from semlens.app.corpus_uploads import UPLOAD_SOURCE,corpus_uploads
 from semlens.resources import Cost,assess,count_tokens,format_bytes,system_resources
 from semlens.utils import keyword_in_context
 from semlens.timeline import year_order
@@ -35,10 +35,10 @@ from semlens.discover.static import build_spaces,recommended_method,static_cost,
 from semlens.discover.project import (DISCOVERY_FILE,Discovery,delete_discovery,folder_name,handoff_sentences,handoff_with_vectors,
                                       list_discoveries,load_background,load_scoring,load_seed_vectors,save_background,save_scoring,
                                       save_seed_vectors,source_texts)
-from app.common import STORAGE,advanced,get_model
-from app.costs import cost_check,device_kind,model_profile,remember_speed
-from app.presentation import concordance_html,page_tabs,plot_chart,readable_table
-from app.autosave import latest_discovery,when
+from semlens.app.common import STORAGE,advanced,get_model
+from semlens.app.costs import cost_check,device_kind,model_profile,remember_speed
+from semlens.app.presentation import concordance_html,page_tabs,plot_chart,readable_table
+from semlens.app.autosave import latest_discovery,when
 
 DISCOVER_ROOT=STORAGE/'discover'
 STEPS=['Corpora','Seeds','Quick first pass','Sample & embed','Results']
@@ -277,7 +277,7 @@ def _notice(kind,message):
 
 def _render_status(step):
     """Under the steps: corpora read · seeds · embedded · scored, and the next step."""
-    from app.guidance import _plural,status_line
+    from semlens.app.guidance import _plural,status_line
     disc=_discovery()
     scoring=st.session_state.get('_dv_scoring')
     scored=disc is not None and scoring is not None and scoring[0]==str(disc.folder)
@@ -660,7 +660,7 @@ def _render_quick_path():
             cost=Cost('Reusing embeddings from the saved collection',disk_bytes=disk,memory_bytes=0,seconds=usages/20000,rough_time=True,
                       details=[f'about {usages:,} usages'])
         else:
-            from app.ui_data import _model_cost
+            from semlens.app.ui_data import _model_cost
             if representation=='slot':
                 texts=(texts*(-(-usages//max(1,len(texts)))))[:usages]
             cost=_model_cost('Sampling, embedding and ranking',model_id,texts,0,layer,max_length,batch_size,disk_bytes=disk)
@@ -774,7 +774,7 @@ def _render_seed_usages():
                 except Exception as exc:
                     st.error(str(exc))
         else:
-            from app.annotation_store import get_annotations,get_options
+            from semlens.app.annotation_store import get_annotations,get_options
             data=st.session_state.get('target_word_data')
             if data is None or not get_annotations():
                 st.info('No annotated usages are open in Analyse a word.')
@@ -950,7 +950,7 @@ def _model_choice():
                              'Choose Another model… for any encoder on Hugging Face (organisation/model) or in a folder on this computer.')
     model_id=MODELS[preset]
     if model_id is None:
-        from app.ui_data import normalise_model_reference
+        from semlens.app.ui_data import normalise_model_reference
         model_id=normalise_model_reference(st.text_input('Model',key='dv_model_other'))
     return model_id
 
@@ -983,7 +983,7 @@ def _remembered_model():
     state=st.session_state
     model_id=MODELS.get(state.get('dv_model_preset'))
     if model_id is None:
-        from app.ui_data import normalise_model_reference
+        from semlens.app.ui_data import normalise_model_reference
         model_id=normalise_model_reference(state.get('dv_model_other') or '') or DEFAULT_MODEL
     profile=model_profile(model_id)
     hidden=profile['hidden'] if profile else 768
@@ -1129,7 +1129,7 @@ def _render_embed():
                   details=[f'{len(sample):,} usages'])
         allowed=cost_check(cost,'dv_embed',remedy='Lower the cap, or raise the minimum number of usages.')
     else:
-        from app.ui_data import _model_cost,_offer_speed_trial
+        from semlens.app.ui_data import _model_cost,_offer_speed_trial
         texts=([sample.contexts[c].text for c in sample.contexts_to_encode()] if representation=='word'
                else [sample.text_of(r) for r in range(len(sample))])
         cost=_model_cost('Embedding the sample',model_id,texts,0,layer,max_length,batch_size,disk_bytes=disk)
@@ -1637,8 +1637,8 @@ MAP_VIEWS=['PCA','UMAP','t-SNE']
 
 def _map_view(key,count,dimensions,what='points'):
     """The projection and its settings, as in Explore. Returns (method, settings)."""
-    from app.common import PROJECTION_HELP
-    from app.ui_explore import _projection_settings
+    from semlens.app.common import PROJECTION_HELP
+    from semlens.app.ui_explore import _projection_settings
     if count<5:
         st.caption(f'With fewer than five {what}, the map uses PCA.')
         return 'PCA',{'components':(1,2)}
@@ -1650,8 +1650,8 @@ def _map_view(key,count,dimensions,what='points'):
 
 def _project(array,method,settings):
     """2D positions and axis titles. Positions are only a picture: every score uses the full embeddings."""
-    from app.common import cached_projection
-    from app.ui_explore import _pca_pair
+    from semlens.app.common import cached_projection
+    from semlens.app.ui_explore import _pca_pair
     if method=='PCA':
         coords,_,shares=_pca_pair(array,tuple(settings['components']))
         return coords,tuple(f'PC{c} · {share:.0%} of the variation' for c,share in zip(settings['components'],shares))
@@ -1664,7 +1664,7 @@ def _word_map(points,vectors,key,title,corpora,connect_label):
 
     ``points`` has a row per point: word, corpus, distance (to the seeds) and seed (bool).
     """
-    from app.common import corpus_colours
+    from semlens.app.common import corpus_colours
     if points.empty:
         st.caption('No words to map.')
         return
@@ -1813,7 +1813,7 @@ def _results_map(disc,store,per,shown,scoring,corrected,view):
     method,settings=_map_view('dv_usage_map',len(vectors),vectors.shape[1],'usages')
     coords,axes=_project(vectors.astype(np.float32),method,settings)
     order=list(dict.fromkeys(words+seed_words+['seed usages'])) if colour=='word' else list(sample.corpora)+['seed usages']
-    from app.components.scatter import render_scatter
+    from semlens.app.components.scatter import render_scatter
     render_scatter(coords,groups,sentences,'',char_spans=spans,corpus_order=[g for g in order if g in set(groups)],
                    palette_name=st.session_state.palette_name,title='Usages of the chosen words, with the seeds ringed',axis_labels=axes,
                    highlight_indices=[i for i,r in enumerate(rows) if r in seeds]+list(range(len(rows),len(rows)+len(usages))),
@@ -1848,7 +1848,7 @@ def _render_handoff(disc,store,shown):
     if error:
         st.error(error)
     if st.session_state.get('_dv_handoff_pending') and words and corpora:
-        from app.ui_data import describe_work,unsaved_work
+        from semlens.app.ui_data import describe_work,unsaved_work
         work=unsaved_work(_first_word(words))
         if not work:
             st.session_state.pop('_dv_handoff_pending',None)
@@ -1872,7 +1872,7 @@ def _first_word(words):
 
 def _request_hand_off(store,words,corpora,mode):
     """Open the words in Analyse a word, unless that would lose unsaved work there: then ask first."""
-    from app.ui_data import unsaved_work
+    from semlens.app.ui_data import unsaved_work
     if unsaved_work(_first_word(words)):
         st.session_state['_dv_handoff_pending']=True
         return
@@ -1880,7 +1880,7 @@ def _request_hand_off(store,words,corpora,mode):
 
 
 def _save_then_hand_off(store,words,corpora,mode):
-    from app.ui_data import save_open_analysis
+    from semlens.app.ui_data import save_open_analysis
     try:
         path=save_open_analysis()
     except (OSError,ValueError) as exc:
@@ -1893,7 +1893,7 @@ def _save_then_hand_off(store,words,corpora,mode):
 
 def _hand_off(store,words,corpora,mode):
     """Load the chosen words into Analyse a word. Runs as a button callback, before the next run draws anything."""
-    from app.state import set_data
+    from semlens.app.state import set_data
     st.session_state.pop('_dv_handoff_pending',None)
     words=sorted(words,key=lambda w:w.endswith('*'))
     try:

@@ -346,7 +346,7 @@ def test_vectorised_ppmi_counts_match_counting_pairs_one_by_one():
 
 def test_discover_runs_from_corpora_to_a_semlens_analysis(encoder, tmp_path, monkeypatch):
     """The whole loop in the app: read, seed, sample, embed, rank, accept a word, update, hand off."""
-    import app.discover as discover
+    import semlens.app.discover as discover
     from streamlit.testing.v1 import AppTest
     monkeypatch.setattr(discover, 'DISCOVER_ROOT', tmp_path / 'discover')
     rng = np.random.default_rng(0)
@@ -356,7 +356,7 @@ def test_discover_runs_from_corpora_to_a_semlens_analysis(encoder, tmp_path, mon
             lines.append(f'They live in a {words[i % len(words)]} of {["friends", "allies", "fans"][i % 3]} and rarely meet anyone else number {i}.')
             lines.append(f'The {["bank", "market", "fund"][i % 3]} raised interest rates again in month {i}.')
         return ' '.join(lines)
-    at = AppTest.from_file('app/app.py', default_timeout=120)
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=120)
     at.session_state['source_texts'] = {'old': corpus(['bubble', 'cocoon']), 'new': corpus(['bubble', 'silo'])}
     # The test model, already loaded on the CPU: the app reuses a loaded model of the same name.
     at.session_state['_loaded_model'] = encoder
@@ -473,10 +473,10 @@ def test_adding_seeds_after_starting_with_fewer_than_k_keeps_k_neighbours():
 
 
 def test_settings_survive_a_visit_to_the_other_section(tmp_path, monkeypatch):
-    import app.discover as discover
+    import semlens.app.discover as discover
     from streamlit.testing.v1 import AppTest
     monkeypatch.setattr(discover, 'DISCOVER_ROOT', tmp_path / 'discover')
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     at.sidebar.slider(key='point_size').set_value(15).run()
     at.button_group(key='workspace').set_value('Explore').run()
     at.sidebar.radio(key='section').set_value('Discover related words').run()
@@ -490,10 +490,10 @@ def test_settings_survive_a_visit_to_the_other_section(tmp_path, monkeypatch):
 
 
 def test_a_discovery_name_without_letters_is_refused_not_a_crash(tmp_path, monkeypatch):
-    import app.discover as discover
+    import semlens.app.discover as discover
     from streamlit.testing.v1 import AppTest
     monkeypatch.setattr(discover, 'DISCOVER_ROOT', tmp_path / 'discover')
-    at = AppTest.from_file('app/app.py', default_timeout=60)
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60)
     at.session_state['source_texts'] = {'a': 'The bubble of friends. ' * 6, 'b': 'The silo of friends. ' * 6}
     at.run()
     at.sidebar.radio(key='section').set_value('Discover related words').run()
@@ -527,19 +527,19 @@ def test_handing_off_words_absent_from_the_chosen_corpora_says_so():
 
 
 def test_one_click_marks_with_the_last_ticked_column_winning():
-    from app.discover import new_mark
+    from semlens.app.discover import new_mark
     assert new_mark(None, True, False) is True and new_mark(None, False, True) is False and new_mark(True, False, False) is None
     # Both ticked: the box ticked just now decides.
     assert new_mark(True, True, True) is False and new_mark(False, True, True) is True
 
 
 def test_the_simple_path_samples_embeds_and_ranks_in_one_go(encoder, tmp_path, monkeypatch):
-    import app.discover as discover
+    import semlens.app.discover as discover
     from streamlit.testing.v1 import AppTest
     monkeypatch.setattr(discover, 'DISCOVER_ROOT', tmp_path / 'discover')
     def corpus(words):
         return ' '.join(f'They live in a {words[i % len(words)]} of friends, number {i}. The bank raised rates in month {i}.' for i in range(30))
-    at = AppTest.from_file('app/app.py', default_timeout=120)
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=120)
     at.session_state['source_texts'] = {'old': corpus(['bubble', 'cocoon']), 'new': corpus(['bubble', 'silo'])}
     at.session_state['_loaded_model'] = encoder
     # Step 4's remembered settings: the small test model, and a lower minimum for these small corpora.
@@ -562,7 +562,7 @@ def test_the_simple_path_samples_embeds_and_ranks_in_one_go(encoder, tmp_path, m
     # The ranking is saved with the discovery: reopened in a new session, it shows at once.
     folder = Path(discover.list_discoveries(tmp_path / 'discover')[0]['folder'])
     assert (folder / 'scores.npz').is_file()
-    later = AppTest.from_file('app/app.py', default_timeout=120).run()
+    later = AppTest.from_file('semlens/app/app.py', default_timeout=120).run()
     later.sidebar.radio(key='section').set_value('Discover related words').run()
     later.button(key='dv_recovery_continue').click().run()
     assert not later.exception and later.session_state['dv_step'] == 'Results'
@@ -583,7 +583,7 @@ def test_a_saved_ranking_reads_back_as_it_was(tmp_path):
 
 
 def test_steps_run_together_add_their_time_and_disk_but_not_their_memory():
-    from app.discover import _together
+    from semlens.app.discover import _together
     from semlens.resources import Cost
     both = _together('Both', Cost('a', disk_bytes=10, memory_bytes=5, seconds=2, details=['one']),
                      Cost('b', disk_bytes=1, memory_bytes=7, seconds=3, rough_time=False, details=['two']))

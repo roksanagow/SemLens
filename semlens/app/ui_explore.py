@@ -14,14 +14,14 @@ from semlens.spaces import project_to_definition_space
 from semlens.utils import find_usages
 from semlens.context_words import compare_contexts,context_terms
 from semlens.data_loading import occurrence_pattern
-from app.annotation_store import get_annotations
-from app.components.scatter import render_scatter,render_lda_weights_chart
-from app.components.corpus_visibility import hidden_corpora
-from app.grouping import current_view,loaded_words,render_grouping_controls,words_active
-from app.costs import cost_check
+from semlens.app.annotation_store import get_annotations
+from semlens.app.components.scatter import render_scatter,render_lda_weights_chart
+from semlens.app.components.corpus_visibility import hidden_corpora
+from semlens.app.grouping import current_view,loaded_words,render_grouping_controls,words_active
+from semlens.app.costs import cost_check
 from semlens.resources import comparison_cost
-from app.presentation import plot_chart,readable_table,sentence_pair_table,nearest_usage_html
-from app.common import (cached_projection,cached_comparison,cached_corpus_scores,cached_within_amd,ordered_labels,number,show_usage,
+from semlens.app.presentation import plot_chart,readable_table,sentence_pair_table,nearest_usage_html
+from semlens.app.common import (cached_projection,cached_comparison,cached_corpus_scores,cached_within_amd,ordered_labels,number,show_usage,
                         corpus_colours,model_name,layer_name,METRIC_HELP,METRIC_NAMES,METRIC_NOTES,DIRECTIONAL_AMD_FORMULA,PROJECTION_HELP,SAMPLING_HELP,advanced)
 from plotly.subplots import make_subplots
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 def main() -> None:
     """Run the Streamlit app; extra arguments go to Streamlit (for example ``--server.port 8502``)."""
-    from app.paths import STORAGE
+    from semlens.app.paths import STORAGE
     credentials = Path.home() / ".streamlit" / "credentials.toml"
     if not credentials.exists():
         # Without this file Streamlit stops on first run to ask for an email address.

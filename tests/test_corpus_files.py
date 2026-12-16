@@ -142,7 +142,7 @@ def test_combined_files_enforce_the_corpus_limit():
 
 
 def test_unified_options_keep_paste_and_embeddings_separate_and_advertise_all_formats():
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     source = widget(at, 'selectbox', 'Data source')
     assert source.value == 'Upload files'
     assert {'Upload files', 'Paste sentences', 'Pre-computed embeddings'} <= set(source.options)
@@ -159,7 +159,7 @@ def test_analysis_accepts_mixed_files_without_a_format_selector(monkeypatch):
              upload('new.docx', docx(paragraph('A bubble burst.'))),
              upload('more.TSV', b'sentence\tcorpus\tstart\tend\ttitle\nbubble then bubble\tnew\t12\t18\tsecond\n')]
     mock_uploads(monkeypatch, files)
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     widget(at, 'text_input', 'Target word').set_value('bubble').run()
     widget(at, 'button', 'Load usages').click().run()
     assert not at.exception and not at.error
@@ -176,7 +176,7 @@ def test_discover_reads_the_same_mixed_formats_and_guesses_table_columns(monkeyp
     files = [upload('old.docx', docx(paragraph('A café bubble.'))), upload('new.txt', b'A bubble rose.'),
              upload('more.CSV', b'content,genre\nA bubble burst.,new\n')]
     mock_uploads(monkeypatch, files)
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     at.sidebar.radio(key='section').set_value('Discover related words').run()
     widget(at, 'button', 'Read the corpora').click().run()
     assert not at.exception and not at.error
@@ -187,7 +187,7 @@ def test_discover_reads_the_same_mixed_formats_and_guesses_table_columns(monkeyp
 
 def test_corrupt_uploads_do_not_offer_partial_loading(monkeypatch):
     mock_uploads(monkeypatch, [upload('valid.txt', b'A bubble.'), upload('broken.docx', b'no')])
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     assert not at.exception and any('broken.docx' in e.value for e in at.error)
     assert widget(at, 'button', 'Load usages').disabled
     at.sidebar.radio(key='section').set_value('Discover related words').run()
@@ -197,7 +197,7 @@ def test_corrupt_uploads_do_not_offer_partial_loading(monkeypatch):
 
 def test_table_dates_still_form_periods_in_the_unified_uploader(monkeypatch):
     mock_uploads(monkeypatch, [upload('dates.csv', b'sentence,date\nA bubble rose.,2000\nA bubble burst.,2020\n')])
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     widget(at, 'text_input', 'Target word').set_value('bubble').run()
     widget(at, 'button', 'Load usages').click().run()
     assert not at.exception and not at.error

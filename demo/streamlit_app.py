@@ -14,4 +14,4 @@ from pathlib import Path
 
 # Before anything from the app is imported: its modules read the switch when they load.
 os.environ['SEMLENS_DEMO'] = '1'
-runpy.run_path(str(Path(__file__).resolve().parents[1] / 'app' / 'app.py'), run_name='__main__')
+runpy.run_path(str(Path(__file__).resolve().parents[1] / 'semlens' / 'app' / 'app.py'), run_name='__main__')

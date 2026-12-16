@@ -48,8 +48,8 @@ import torch
 from semlens.data_loading import TargetWordData, UsageInstance
 from semlens.embeddings import embedded_usages_from_precomputed
 from semlens.resources import DISK_RESERVE, format_bytes
-from app.paths import DEMO,STORAGE
-from app.annotation_store import get_annotations, get_options, get_sense_classes
+from semlens.app.paths import DEMO,STORAGE
+from semlens.app.annotation_store import get_annotations, get_options, get_sense_classes
 
 AUTOSAVE_ROOT = STORAGE/'autosave'
 STATE = 'state.json'
@@ -157,7 +157,7 @@ def _prune(current):
 
 
 def _state(data, files, skipped):
-    from app.ui_data import SAVED_SETTINGS
+    from semlens.app.ui_data import SAVED_SETTINGS
     state = st.session_state
     ids = _usage_ids(data)
     embedded = state.get('embedded_usages')
@@ -347,7 +347,7 @@ def recoverable():
 
 def restore(folder):
     """Open an earlier session's work, reading its files only; this session then keeps it in the same folder."""
-    from app.ui_data import _load_snapshot
+    from semlens.app.ui_data import _load_snapshot
     folder = Path(folder)
     state = json.loads((folder/STATE).read_text())
     files = state['files']

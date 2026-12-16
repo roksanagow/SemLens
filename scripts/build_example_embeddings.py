@@ -1,7 +1,7 @@
 """Embed the packaged example once, so that it opens without a model download.
 
-Writes ``app/data/car_embeddings.npz``: the XL-LEXEME embeddings of the
-example's 160 usages (``app/data/car_usages.csv``, from scripts/build_example_usages.py)
+Writes ``semlens/app/data/car_embeddings.npz``: the XL-LEXEME embeddings of the
+example's 160 usages (``semlens/app/data/car_usages.csv``, from scripts/build_example_usages.py)
 in 16-bit, with the usage IDs they belong to, and four definitions with their
 embeddings. Run again with the project's Python environment whenever the
 example's sentences or SemLens's default embedding settings change:
@@ -33,7 +33,7 @@ DEFINITIONS = [
 
 
 def main():
-    csv = ROOT / "app" / "data" / "car_usages.csv"
+    csv = ROOT / "semlens" / "app" / "data" / "car_usages.csv"
     data = load_from_csv(csv, "car", forms=["cars"], time_col="published")
     model = load_model(MODEL, device="cpu")
     # SemLens's defaults: the target word, the final layer, 256-token windows, XL-LEXEME's target markers.
@@ -45,7 +45,7 @@ def main():
     manifest = {"embedding_metadata": embedded.metadata, "definitions_raw": DEFINITIONS, "definitions_formatted": formatted,
                 "definition_settings": {"template": "{word}: {definition}", "readout": "word", "model_id": model.name,
                                         "layer": -1, "target_markers": markers}}
-    output = ROOT / "app" / "data" / "car_embeddings.npz"
+    output = ROOT / "semlens" / "app" / "data" / "car_embeddings.npz"
     np.savez_compressed(output, vectors=embedded.embeddings.numpy().astype(np.float16),
                         usage_ids=np.array([u.usage_id for u in data.usages]),
                         definition_vectors=definition_vectors.numpy().astype(np.float32),

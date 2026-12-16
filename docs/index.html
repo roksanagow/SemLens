@@ -150,7 +150,7 @@
     <ol class="setup">
       <li>
         <h3>Install uv <span class="time">about 1 minute</span></h3>
-        <p><a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> is a small program that fetches Python tools and everything they need. You only do this once.</p>
+        <p><a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> is a small free program that fetches everything SemLens needs, including Python itself, so you do not need Python, pip or Git. You only do this once.</p>
         <div class="os">macOS and Linux</div>
         <div class="code"><pre>curl -LsSf https://astral.sh/uv/install.sh | sh</pre><button type="button">Copy</button></div>
         <div class="os">Windows (PowerShell)</div>
@@ -159,13 +159,13 @@
       </li>
       <li>
         <h3>Start SemLens <span class="time">first time: roughly 5–15 minutes</span></h3>
-        <div class="code"><pre>uvx --python 3.12 --from git+https://github.com/roksanagow/SemLens semlens</pre><button type="button">Copy</button></div>
+        <div class="code"><pre>uvx --python 3.12 --from https://github.com/roksanagow/SemLens/archive/refs/heads/main.zip semlens</pre><button type="button">Copy</button></div>
         <p>The first time, this downloads SemLens and the software it relies on (a little over 1&nbsp;GB, mostly PyTorch). How long that takes depends on your connection; the terminal shows progress and it is normal for it to sit on one line for a while. When it is ready, SemLens opens in your web browser.</p>
         <p>Every later time, the same command starts in a few seconds. Keep the terminal window open while you work; closing it stops SemLens.</p>
       </li>
       <li>
         <h3>Try the built-in example <span class="time">opens immediately</span></h3>
-        <p>On the start page, click <strong>Try the example</strong>. It opens in <strong>Explore</strong> with 350 usages and four definitions already embedded. You can also load it from the <strong>Data source</strong> menu in Data &amp; Model.</p>
+        <p>On the start page, click <strong>Try the example</strong>. It opens in <strong>Explore</strong> with 160 usages of <em>car</em> from 1810 to 1929 and four definitions already embedded. You can also load it from the <strong>Data source</strong> menu in Data &amp; Model.</p>
         <p>The example needs no model download. Embedding your own texts or changing the definitions downloads the selected model on first use. The app shows its estimated download, storage and computing cost before you start; XL-LEXEME, the default, needs about 4.5&nbsp;GB of disk space for its model files.</p>
       </li>
     </ol>
@@ -263,7 +263,7 @@
 </dl>
 <h3>Definitions</h3>
 <dl>
-<dt>Definition source</dt><dd>Type them, fetch from Wiktionary, or import JSON; <strong>Advanced definition settings</strong>; then <strong>Create the definitions map</strong>.</dd>
+<dt>Definition source</dt><dd>Type them, fetch from Wiktionary, or import JSON; <strong>Advanced definition settings</strong> (input format, target word, which tokens are averaged); then <strong>Create the definitions map</strong>.</dd>
 <dt>Definition axes</dt><dd>Similarity to two definitions (or PC1/PC2); Highlight nearest definition; Show definition anchors.</dd>
 <dt>Definition distributions and descriptive statistics</dt><dd>Similarity to one definition, per corpus; download every similarity.</dd>
 <dt>Compare corpora</dt><dd>The scores and usage pairs in the definition space; Per-definition scores.</dd>

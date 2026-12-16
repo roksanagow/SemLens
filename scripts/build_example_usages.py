@@ -1,6 +1,6 @@
 """Collect the built-in example: *car* in English-language fiction from Project Gutenberg, 1810-1929.
 
-Writes ``app/data/car_usages.csv``: 40 sentences with *car* or *cars* from each of four
+Writes ``semlens/app/data/car_usages.csv``: 40 sentences with *car* or *cars* from each of four
 periods of first publication (1810-1839, 1840-1869, 1870-1899, 1900-1929), at most four
 from any one book. Each sentence keeps the year its book was first published
 (``published``), its title, author and Gutenberg link.
@@ -93,7 +93,7 @@ def first_published(ids: list[str], cache: Path) -> dict[str, int]:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cache", type=Path, default=ROOT / ".semlens" / "datasets" / "gutenberg")
-    parser.add_argument("--out", type=Path, default=ROOT / "app" / "data" / "car_usages.csv")
+    parser.add_argument("--out", type=Path, default=ROOT / "semlens" / "app" / "data" / "car_usages.csv")
     parser.add_argument("--per-period", type=int, default=40)
     parser.add_argument("--per-book", type=int, default=4)
     parser.add_argument("--books", type=int, default=150, help="books to read per period at most")

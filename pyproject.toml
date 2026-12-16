@@ -29,8 +29,13 @@ dependencies = [
     "gensim>=4.3",
 ]
 
+[project.urls]
+Homepage = "https://roksanagow.github.io/SemLens/"
+Demo = "https://semlens.streamlit.app/"
+Source = "https://github.com/roksanagow/SemLens"
+
 [project.scripts]
-semlens = "app.launch:main"
+semlens = "semlens.app.launch:main"
 
 [project.optional-dependencies]
 # The app's own requirements are core dependencies, so that the one-line
@@ -41,7 +46,12 @@ dev = ["pytest"]
 all = ["pytest"]
 
 [tool.setuptools.packages.find]
-include = ["semlens*", "app*"]
+include = ["semlens*"]
 
 [tool.setuptools.package-data]
-app = ["components/*.js", "data/*.csv", "data/*.npz", "data/score_help/*.gif"]
+# Data files are named one by one, so that local files in semlens/app/data (such as the
+# Guardian bubble sample, which may not be redistributed) never enter a build.
+"semlens.app" = ["components/*.js", "data/car_usages.csv", "data/car_embeddings.npz", "data/score_help/*.gif"]
+
+[tool.setuptools.exclude-package-data]
+"semlens.app" = ["data/bubble*"]

@@ -4,7 +4,8 @@ import os
 import tempfile
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[1]
+# The top folder of a repository checkout (it holds pyproject.toml); for an installed copy, site-packages.
+ROOT=Path(__file__).resolve().parents[2]
 
 
 def storage_folder(root=ROOT,environ=None,home=None):

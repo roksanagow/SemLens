@@ -11,7 +11,7 @@ from semlens.metrics import compute_sampled_metrics,SampledComparison,within_amd
 from semlens.reduction import reduce_to_2d
 from semlens.utils import palette_for
 
-from app.paths import DEMO,ROOT,STORAGE,storage_folder
+from semlens.app.paths import DEMO,ROOT,STORAGE,storage_folder
 SAMPLING_HELP=('Balanced: use an equal number of usages from each compared corpus, based on the smaller corpus. '
                'Repeated balanced: repeat without replacement within each sample. A usage may take part in several '
                'repetitions but appears once in the plot. The score range shows sampling variability, not a confidence interval.')
@@ -100,7 +100,7 @@ ADVANCED_HELP=('Shows the settings most analyses can leave at their defaults: th
 
 def model_name(model_id):
     """A model's short name: the presets' own (XL-LEXEME), else the last part of its ID."""
-    from app.ui_data import MODEL_PRESETS
+    from semlens.app.ui_data import MODEL_PRESETS
     for label,preset in MODEL_PRESETS.items():
         if preset and preset==model_id:
             return label.split(' · ')[0]
@@ -136,7 +136,7 @@ def get_model(model_id, revision=None):
         model=load_model(model_id,revision=revision,local_files_only=True)
     except OSError:
         # A first use downloads the model: never when it would fill the disk.
-        from app.costs import check_download,model_profile
+        from semlens.app.costs import check_download,model_profile
         check_download(model_id)
         model=load_model(model_id,revision=revision)
         model_profile.clear()

@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
-from app.presentation import plot_chart
+from semlens.app.presentation import plot_chart
 from semlens.annotations import normalise_annotations
 
 from semlens.utils import (

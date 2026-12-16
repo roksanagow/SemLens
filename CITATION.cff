@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use SemLens, please cite it using this metadata, together with the paper below."
+type: software
+title: "SemLens: Interpretable Semantic Change Analysis via Definition-Aligned Embedding Spaces"
+authors:
+  - family-names: Goworek
+    given-names: Roksana
+license: MIT
+repository-code: "https://github.com/roksanagow/SemLens"
+url: "https://roksanagow.github.io/SemLens/"
+references:
+  - type: conference-paper
+    title: "Rethinking Metrics for Lexical Semantic Change Detection"
+    authors:
+      - family-names: Goworek
+        given-names: Roksana
+      - family-names: Dubossarsky
+        given-names: Haim
+    collection-title: "Proceedings of the 6th International Workshop on Computational Approaches to Language Change (LChange'26)"
+    year: 2026
+    start: 147
+    end: 161
+    url: "https://aclanthology.org/2026.lchange-1.13"

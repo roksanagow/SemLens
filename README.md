@@ -14,10 +14,22 @@ All loaded corpora appear together in a shared plot, coloured by corpus. With on
 
 ### One line, no download of the repository
 
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed:
+You do not need Python, pip or Git. [uv](https://docs.astral.sh/uv/getting-started/installation/), a small free program, fetches everything, Python included. Install it once:
 
 ```bash
-uvx --python 3.12 --from git+https://github.com/roksanagow/SemLens semlens
+# macOS and Linux, in Terminal
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+```powershell
+# Windows, in PowerShell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Open a new terminal, and start SemLens with this command, now and every later time:
+
+```bash
+uvx --python 3.12 --from https://github.com/roksanagow/SemLens/archive/refs/heads/main.zip semlens
 ```
 
 This fetches SemLens and its requirements into a private environment and opens the app in your browser. The first run takes several minutes, mostly for PyTorch; later runs start at once. Everything runs on your computer: the language model is downloaded to it on first use, and saved corpora, embeddings and analyses go to a `.semlens` folder in your home folder.
@@ -40,7 +52,7 @@ Python 3.10 or newer. Run these from the top folder of the repository (the one t
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[all]"
-streamlit run app/app.py
+streamlit run semlens/app/app.py
 ```
 
 On Windows, use `python -m venv .venv` and activate with `.venv\Scripts\activate`. Run this way, saved files go to `.semlens` inside the repository folder.
@@ -60,7 +72,7 @@ This creates `.venv`, installs everything and launches the app. Without `--run` 
 <summary>If a command is not found, or the app does not start</summary>
 
 - **`python: command not found`**: macOS and many Linux systems only have `python3`, which is why the steps above use it. Once the environment is activated, `python` works too.
-- **`No such file: app/app.py`, or `pip install -e` fails**: you are not in the top folder of the repository. `cd` into the folder that contains `pyproject.toml` and try again.
+- **`No such file: semlens/app/app.py`, or `pip install -e` fails**: you are not in the top folder of the repository. `cd` into the folder that contains `pyproject.toml` and try again.
 - **`streamlit: command not found`**: the environment is not active in this terminal. Run `source .venv/bin/activate` again.
 
 </details>
@@ -85,7 +97,7 @@ Under the tabs, a **status line** shows what is done (usages loaded, embedded, d
 6. In **Annotation**, name senses; each becomes a button, above the plot, and the options (what to annotate on, blind annotation, annotation options, loading earlier annotations) are below it. The active sense has a coloured border. Point selection is on by default, with a standard arrow cursor: click an usage to assign it immediately. Lasso selection is also available. You can clear a selection and undo annotation changes. Turn on **Blind annotation** to annotate without seeing which corpus a usage comes from. **Annotation options** (collapsed) lets a usage have several senses and lets each sense be rated.
 7. Expand **Save or export this analysis** to save locally or download a portable analysis file.
 
-The default theme is **Light**; choose **Light** or **Dark** in the sidebar. Tables and list editors follow Streamlit's own theme, which is light; to make them dark as well, start SemLens with `--theme.base dark` (after `semlens` or `streamlit run app/app.py`). Green buttons at the bottom right lead to the next workspace. Open expandable diagnostic sections to load their content directly. In the AMD pair tables, each sentence cell scrolls horizontally while the neighbouring column stays in place. Other sentence tables scroll horizontally across the grid. Annotation review initially shows only annotated usages; tick **Include unannotated usages** to include the rest.
+The default theme is **Light**; choose **Light** or **Dark** in the sidebar. Tables and list editors follow Streamlit's own theme, which is light; to make them dark as well, start SemLens with `--theme.base dark` (after `semlens` or `streamlit run semlens/app/app.py`). Green buttons at the bottom right lead to the next workspace. Open expandable diagnostic sections to load their content directly. In the AMD pair tables, each sentence cell scrolls horizontally while the neighbouring column stays in place. Other sentence tables scroll horizontally across the grid. Annotation review initially shows only annotated usages; tick **Include unannotated usages** to include the rest.
 
 **Kept as you work.** The open analysis is saved on this computer as it changes, in `autosave` in SemLens's storage folder: the usages, their embeddings (in 16-bit) and the source texts once, when they are loaded or made; the annotations in a file of their own, to which each change adds one line (so a click writes a line, however large the analysis); and the senses, definitions and settings in a small file rewritten after each change. The next time SemLens opens with nothing loaded, it offers **Continue where you left off?**. Continuing is never automatic and only reads these files: no model runs and nothing is embedded again. Only the latest two sessions are kept, each replacing the oldest. Before writing embeddings or texts, SemLens checks that at least 5 GB of disk would stay free; if not, it skips them, says so once, and still keeps the annotations. Discover saves each discovery (seeds, marks, word decisions and the last ranking) as you work, and offers to reopen the most recently changed one, with its ranking shown at once. A named copy is still made with **Save or export this analysis**.
 
@@ -227,7 +239,7 @@ A saved seed makes sampling reproducible. **Maximum usages per corpus** (under *
 
 ### Target markers (XL-LEXEME)
 
-XL-LEXEME was trained with the target wrapped in two special tokens: `… the dot-com <t>bubble</t> burst`. When **Target word** representations are embedded with a model whose tokenizer has both tokens, SemLens inserts them around each target automatically; the vector is still the mean of the target's own subword tokens. Definitions created afterwards are marked in the same way: the word that the template adds is wrapped (`<t>bubble</t>: a small pocket of gas…`), never a word inside the definition text. The template preview under **Advanced definition settings** shows the exact input.
+XL-LEXEME was trained with the target wrapped in two special tokens: `… the dot-com <t>bubble</t> burst`. When **Target word** representations are embedded with a model whose tokenizer has both tokens, SemLens inserts them around each target automatically; the vector is still the mean of the target's own subword tokens. Definitions created afterwards are marked in the same way: the word that the template adds is wrapped (`<t>bubble</t>: a small pocket of gas…`), and a word inside the definition text only if you mark it yourself (see [Definition space](#definition-space-and-interpretation)). The template preview under **Advanced definition settings** shows the exact input.
 
 Markers do not apply to **Whole sentence** representations, to models without the two tokens, or to **Saved corpora**: a corpus cache is encoded once for every word, before any target is chosen. To reproduce the earlier behaviour, untick **Mark the target word when the model supports it** under **Advanced embedding settings**. Saved analyses record whether markers were used, and their definitions follow that setting.
 
@@ -336,7 +348,11 @@ Typed definitions, fetched Wiktionary definitions and JSON imports all appear in
 
 Wiktionary definitions come with their part of speech: when an entry has several, **Parts of speech to include** narrows the list (and rebuilds the draft). Usage labels are kept in brackets, as in `(economics) A period of intense speculation…`; delete any you do not want embedded. Under **Dictionary settings**, the edition is the language the definitions are written in (`en`, `de`, `fr`, `es`, `sv` and others with the same page layout), and the section heading is the language of the word as that edition writes it. For English glosses of a German word, keep the `en` edition and enter `German`.
 
-Under **Advanced definition settings**, choose `word: definition`, `definition: word`, the definition alone, or a template using `{word}` and `{definition}`. Independently choose target-word or whole-input pooling. A template preview shows the actual input. With sentence usage representations, the initial definition readout defaults to whole-input pooling. The encoder and layer are shared with the usage embeddings.
+Under **Advanced definition settings**, choose `word: definition`, `definition: word`, the definition alone, or a template using `{word}` and `{definition}`. **Target word in the definitions** changes what is written at `{word}`, for example to another form of the word. Independently choose target-word or whole-input pooling. A template preview shows the actual input and the tokens that are averaged.
+
+With target-word pooling, the averaged tokens are those of the word the template adds. To use words inside a definition instead, put `<t>` and `</t>` around them in the list: `a <t>bubble</t> of gas in a liquid`. One stretch of one or more words can be marked per definition, and marked and unmarked definitions can be mixed. The marks choose the tokens for every model; they are passed to the model itself only when the usages were embedded with target markers (XL-LEXEME), and are left out of plot labels and downloads. With **Definition only** and target-word pooling, every definition needs a mark.
+
+With sentence usage representations, the initial definition readout defaults to whole-input pooling. The encoder and layer are shared with the usage embeddings.
 
 **Definition axes** is the default view in Definitions. With two or more definitions, it initially plots cosine similarity to definition 1 against cosine similarity to definition 2 (larger = closer). The scores for the definitions map still use cosine distance to each definition. The **Horizontal axis** and **Vertical axis** selectors support any definition or PC1/PC2 fitted on the joint definition space. With just one definition, the vertical axis defaults to PC1. PCA, UMAP, t-SNE and LDA remain available under **Plot view**. **Plot options**, below it, holds the settings of the current view: which principal components to plot; with Advanced options on, UMAP's number of neighbours, minimum distance and seed, and t-SNE's perplexity and seed. UMAP and t-SNE find neighbours with the vector distance set under Score settings. The same box has a text search that rings matching usages and a download of the plotted positions as CSV. PCA and LDA definition anchors are transformed with the same fitted model as the usages. Anchors are drawn as stars labelled `D1`, `D2`, … in the order of the definition list, with the full definition in the hover. They are not added to UMAP/t-SNE plots.
 
@@ -389,7 +405,7 @@ Once usages have sense annotations, **Usages to compare** appears beside the pai
 
 ## Development and verification
 
-For the planned newspaper demo, [Guardian collection instructions](docs/guardian-collection.md) explain how to search for `bubble`/`bubbles` and export small, dated corpora with source metadata. A developer API key is required for live collection.
+For the planned newspaper demo, [Guardian collection instructions](https://github.com/roksanagow/SemLens/blob/main/docs/guardian-collection.md) explain how to search for `bubble`/`bubbles` and export small, dated corpora with source metadata. A developer API key is required for live collection.
 
 ```bash
 pip install -e ".[all]"
@@ -400,7 +416,7 @@ python -m pytest -q
 
 Tests cover explicit offsets, word forms, one/many corpora, scalar distances, balanced sampling, LDA, shared plots, target markers, dictionary parsing, legend visibility, blind annotation, several and graded senses (storage, toggling, list edits, frequencies, export and import), time parsing and periods, the Over time view and time colouring, sense frequencies, annotation invalidation, cache reuse and saved-analysis round trips. Optional integration tests use a small locally cached real encoder without network downloads. When present, the user-supplied files in `testing_texts/` exercise corpus extraction and selected-excerpt embedding/cache equivalence.
 
-The core library is in `semlens/`; Streamlit workspaces are separated into `app/ui_data.py`, `app/ui_explore.py`, `app/ui_definitions.py` and `app/ui_annotations.py`.
+The core library is in `semlens/`; Streamlit workspaces are separated into `semlens/app/ui_data.py`, `semlens/app/ui_explore.py`, `semlens/app/ui_definitions.py` and `semlens/app/ui_annotations.py`.
 
 ## Citation
 
@@ -419,4 +435,4 @@ The tool builds on [Rethinking LSCD Metrics](https://github.com/roksanagow/Rethi
 
 ## License
 
-MIT
+[MIT](https://github.com/roksanagow/SemLens/blob/main/LICENSE)

@@ -1,25 +1,25 @@
 """SemLens: explore word usages across up to ten corpora.
 
-Run with: streamlit run app/app.py
+Run with: streamlit run semlens/app/app.py
 """
 from __future__ import annotations
 import sys
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import streamlit as st
 from semlens.utils import palette_names
-from app.state import init_state
-from app.common import GLOSSARY,ADVANCED_HELP
-from app.ui_data import render_data,render_save_analysis,show_load_notices
-from app.ui_explore import render_full_space
-from app.ui_definitions import render_definitions
-from app.ui_annotations import render_annotations
-from app.presentation import apply_theme,page_tabs
-from app.components.corpus_visibility import sync_corpus_visibility
-from app.preferences import apply_preferences,render_preferences_note,save_preferences
-from app.autosave import autosave
-from app.paths import DEMO
-from app.guidance import (open_start_page_once,open_start_page,close_start_page,start_page_open,render_start_page,
+from semlens.app.state import init_state
+from semlens.app.common import GLOSSARY,ADVANCED_HELP
+from semlens.app.ui_data import render_data,render_save_analysis,show_load_notices
+from semlens.app.ui_explore import render_full_space
+from semlens.app.ui_definitions import render_definitions
+from semlens.app.ui_annotations import render_annotations
+from semlens.app.presentation import apply_theme,page_tabs
+from semlens.app.components.corpus_visibility import sync_corpus_visibility
+from semlens.app.preferences import apply_preferences,render_preferences_note,save_preferences
+from semlens.app.autosave import autosave
+from semlens.app.paths import DEMO
+from semlens.app.guidance import (open_start_page_once,open_start_page,close_start_page,start_page_open,render_start_page,
                           render_analysis_status,render_recovery_offer,PAGES)
 
 SECTIONS=['Analyse a word','Discover related words']
@@ -38,7 +38,7 @@ if DEMO:
 for kept in ('workspace','explore_view','dv_results_view'):
     if kept in st.session_state:
         st.session_state[kept]=st.session_state[kept]
-from app.discover import keep_settings as keep_discover_settings
+from semlens.app.discover import keep_settings as keep_discover_settings
 keep_discover_settings()
 open_start_page_once()
 save_preferences()
@@ -56,7 +56,7 @@ with st.sidebar:
     st.button('Start page',icon=':material/home:',type='tertiary',on_click=open_start_page,key='open_start_page',
               help='What SemLens does, and where to start: the example, your own texts or saved work.')
     if DEMO:
-        from app.demo import render_demo_sidebar_note
+        from semlens.app.demo import render_demo_sidebar_note
         render_demo_sidebar_note()
         section=SECTIONS[0]
     else:
@@ -77,7 +77,7 @@ if start_page_open():
     st.stop()
 
 if section=='Discover related words':
-    from app.discover import render_discover,render_discover_sidebar
+    from semlens.app.discover import render_discover,render_discover_sidebar
     with st.sidebar:
         render_discover_sidebar()
         render_preferences_note()
@@ -130,7 +130,7 @@ if page!='Data & Model':
     show_load_notices()
 render_recovery_offer()
 if page=='Data & Model' and DEMO:
-    from app.demo import render_choose_word
+    from semlens.app.demo import render_choose_word
     render_choose_word()
 elif page=='Data & Model':
     render_data()
@@ -151,6 +151,6 @@ with st.container(horizontal=True,horizontal_alignment='right',key='page_continu
     st.button(label,icon=':material/arrow_forward:',on_click=go_to_page,args=(destination,))
 
 if DEMO:
-    from app.demo import render_tour
+    from semlens.app.demo import render_tour
     render_tour(tour_slot)
 finish_run()

@@ -1,6 +1,6 @@
 """The online demo: a few words with their usages, embeddings and definitions prepared, ready to explore.
 
-Everything a visitor needs is prepared in a data folder (``app.paths.DEMO_DATA``): the usages,
+Everything a visitor needs is prepared in a data folder (``semlens.app.paths.DEMO_DATA``): the usages,
 their XL-LEXEME embeddings, the human senses of each usage where there are any, and a set of
 prepared definitions for each word with their embeddings. Two builders write it:
 ``scripts/build_demo_data.py`` (the 37 SemEval-2020 English words with their DWUG EN usages and
@@ -17,9 +17,9 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import torch
-from app.paths import DEMO_DATA
-from app.annotation_store import get_annotations, get_sense_classes
-from app.state import set_data, reset_downstream_of
+from semlens.app.paths import DEMO_DATA
+from semlens.app.annotation_store import get_annotations, get_sense_classes
+from semlens.app.state import set_data, reset_downstream_of
 from semlens.data_loading import load_from_csv
 from semlens.embeddings import embedded_usages_from_precomputed
 from semlens.spaces import project_to_definition_space
@@ -119,8 +119,8 @@ def prepared_definitions(word) -> pd.DataFrame:
 # --- Choose a word --------------------------------------------------------------------------------------
 
 def _download_annotations_button(key):
-    from app.ui_annotations import annotation_table
-    from app.annotation_store import get_options
+    from semlens.app.ui_annotations import annotation_table
+    from semlens.app.annotation_store import get_options
     data = st.session_state.target_word_data
     table = annotation_table(data, get_annotations(), get_options(), get_sense_classes())
     table = table[table.sense != '']
@@ -165,7 +165,7 @@ def _word_label(row):
 
 def render_choose_word():
     """The demo's first workspace, in place of Data & Model."""
-    from app.ui_data import _loaded_summary, _review_occurrences
+    from semlens.app.ui_data import _loaded_summary, _review_occurrences
     st.header('Choose a word')
     if not available():
         st.error('The demo data is missing: build it with `scripts/build_gutenberg_demo.py` or `scripts/build_demo_data.py`.')
@@ -194,7 +194,7 @@ def render_choose_word():
 # --- Start page --------------------------------------------------------------------------------------
 
 def _start_with(word):
-    from app.guidance import close_start_page
+    from semlens.app.guidance import close_start_page
     close_start_page()
     st.session_state.section = 'Analyse a word'
     if word:
@@ -219,7 +219,7 @@ def _demo_notice():
 
 
 def render_demo_start_page():
-    from app.guidance import ABOUT
+    from semlens.app.guidance import ABOUT
     if not st.session_state.get('_demo_notice_seen'):
         _demo_notice()
     st.title('SemLens: try it online')
@@ -413,7 +413,7 @@ def mark_downloaded():
 
 
 def _tour_reached():
-    from app.components.corpus_visibility import hidden_corpora
+    from semlens.app.components.corpus_visibility import hidden_corpora
     from semlens.annotations import normalise_annotations
     data = st.session_state.get('target_word_data')
     word = loaded_word()

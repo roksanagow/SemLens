@@ -15,7 +15,7 @@ are told apart by colour, and shown one after another:
   as what the PRT panel has beyond the clean circles.
 - APD: the usages; then every pair (black).
 
-Writes ``app/data/score_help/<score>.gif``. Run with the project's Python environment:
+Writes ``semlens/app/data/score_help/<score>.gif``. Run with the project's Python environment:
 
     .venv/bin/python scripts/build_score_animations.py
 """
@@ -27,7 +27,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 DRAWINGS = ROOT / "scripts" / "score_drawings"
-OUTPUT = ROOT / "app" / "data" / "score_help"
+OUTPUT = ROOT / "semlens" / "app" / "data" / "score_help"
 SIZE = 260          # pixels of the square animation
 BORDER = 14         # the thick frame of each panel, from its outer edge
 PANELS = {"amd": ("amd_samd.png", 0, 360), "samd": ("amd_samd.png", 360, 717),

@@ -27,10 +27,30 @@ from .data_loading import find_occurrences
 # Definition formatting
 # ---------------------------------------------------------------------------
 
+def strip_target_marks(text: str) -> str:
+    """The definition as it is read and labelled, without any <t>…</t> typed around its target."""
+    return text.replace("<t>", "").replace("</t>", "")
+
+
+def marked_target(text: str) -> tuple[str, tuple[int, int] | None]:
+    """The text without its <t>…</t>, and the character span the marks enclosed (None without marks)."""
+    if "<t>" not in text and "</t>" not in text:
+        return text, None
+    start, end = text.find("<t>"), text.find("</t>")
+    if text.count("<t>") != 1 or text.count("</t>") != 1 or end < start:
+        raise ValueError(f"Mark one stretch of words per definition, as in <t>word</t>: {text}")
+    inside = text[start+3:end]
+    if not inside.strip():
+        raise ValueError(f"There is nothing between <t> and </t>: {text}")
+    first = start + len(inside) - len(inside.lstrip())
+    return strip_target_marks(text), (first, first + len(inside.strip()))
+
+
 def format_definitions(word: str, raw_definitions: list[str]) -> list[str]:
     """Prepend ``'word: '`` to each definition for contextualised embedding.
 
     Strips whitespace and deduplicates.  Skips if already formatted.
+    Target marks (``<t>…</t>``) are kept, but do not make a definition different.
     """
     formatted = []
     seen = set()
@@ -38,6 +58,9 @@ def format_definitions(word: str, raw_definitions: list[str]) -> list[str]:
 
     for d in raw_definitions:
         d = d.strip()
+        # "<t>word</t>: gloss" says the same as "word: gloss", whose target is the word.
+        if d.lower().startswith(f"<t>{word.lower()}</t>:"):
+            d = strip_target_marks(d[:len(word)+8]) + d[len(word)+8:]
         if not d:
             continue
         if d.lower().startswith(prefix):
@@ -46,6 +69,7 @@ def format_definitions(word: str, raw_definitions: list[str]) -> list[str]:
         else:
             key = f"{word}: {d}".lower()
             text = f"{word}: {d}"
+        key = strip_target_marks(key)
         if key not in seen:
             seen.add(key)
             formatted.append(text)
@@ -319,11 +343,15 @@ def load_definitions_from_json(
 # Definition embedding
 # ---------------------------------------------------------------------------
 
-def definition_inputs(word: str, definitions: list[str], *, template="{word}: {definition}", readout="word"):
+def definition_inputs(word: str, definitions: list[str], *, template="{word}: {definition}", readout="word",
+                      target: str | None = None):
     """Build inputs and target positions from an explicit template.
 
     The position of {word} is tracked during formatting, so a word occurring
     inside the gloss cannot accidentally become the readout for a suffix template.
+    ``target`` is written at {word} instead of ``word`` (another form of it, for
+    example). A definition with ``<t>…</t>`` around some of its own words is read
+    out from those words instead of {word}; the marks are removed from the input.
     """
     import string
     fields=[field for _,field,_,_ in string.Formatter().parse(template) if field is not None]
@@ -331,12 +359,19 @@ def definition_inputs(word: str, definitions: list[str], *, template="{word}: {d
         raise ValueError("Use {definition} and optionally {word} in the template.")
     if readout not in {"word", "sentence"}:
         raise ValueError("Choose word or sentence readout.")
-    if readout=="word" and fields.count("word") != 1:
-        raise ValueError("Target-word readout needs exactly one {word} placeholder.")
+    target=(target or "").strip() or word
     inputs,spans=[],[]
     for text in definitions:
         prefix=word+":"
         gloss=text[len(prefix):].strip() if text.casefold().startswith(prefix.casefold()) else text.strip()
+        gloss,marked=marked_target(gloss)
+        if marked and readout=="sentence":
+            raise ValueError("Whole input averages every token, so <t>…</t> has no effect. Choose Target word, or remove the marks.")
+        if readout=="word" and not marked and fields.count("word") != 1:
+            raise ValueError("Target-word readout needs exactly one {word} placeholder in the template, "
+                             f"or <t>…</t> around the target in every definition. Not marked: {gloss}")
+        if marked and fields.count("definition") != 1:
+            raise ValueError("With <t>…</t>, use {definition} once in the template.")
         result=""
         span=None
         for literal,field,format_spec,conversion in string.Formatter().parse(template):
@@ -344,9 +379,11 @@ def definition_inputs(word: str, definitions: list[str], *, template="{word}: {d
             if field is not None:
                 if format_spec or conversion:
                     raise ValueError("Template placeholders cannot use format specifications or conversions.")
-                value=word if field=="word" else gloss
-                if field=="word":
+                value=target if field=="word" else gloss
+                if field=="word" and not marked:
                     span=(len(result),len(result)+len(value))
+                elif field=="definition" and marked:
+                    span=(len(result)+marked[0],len(result)+marked[1])
                 result+=value
         if not result.strip():
             raise ValueError("Definition input cannot be empty.")
@@ -357,15 +394,16 @@ def definition_inputs(word: str, definitions: list[str], *, template="{word}: {d
 
 def embed_definitions(loaded_model, word: str, formatted_definitions: list[str], *, batch_size=16,
                       max_length=128, layer=-1, template="{word}: {definition}", readout="word",
-                      target_markers: bool = False) -> Tensor:
+                      target_markers: bool = False, target: str | None = None) -> Tensor:
     """Embed definitions the same way as the usages they will be compared with.
 
-    With ``target_markers`` and a word readout, the word that the template adds
-    (never a word inside the gloss) is wrapped in the model's marker tokens,
-    matching usages that were embedded with markers.
+    With ``target_markers`` and a word readout, the target is wrapped in the
+    model's marker tokens, matching usages that were embedded with markers. The
+    target is the word that the template adds, unless the definition marks its
+    own with ``<t>…</t>``: an unmarked word inside the gloss is never used.
     """
     from .embeddings import extract_word_embeddings
-    inputs,spans=definition_inputs(word,formatted_definitions,template=template,readout=readout)
+    inputs,spans=definition_inputs(word,formatted_definitions,template=template,readout=readout,target=target)
     return extract_word_embeddings(loaded_model,inputs,spans,batch_size=batch_size,max_length=max_length,
                                    layer=layer,representation=readout,
                                    target_markers=bool(target_markers) and readout=="word")

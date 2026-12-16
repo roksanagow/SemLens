@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 import streamlit as st
 from semlens.resources import Cost, assess, format_bytes, format_duration, measure_tokens_per_second, system_resources
-from app.paths import STORAGE
+from semlens.app.paths import STORAGE
 
 # Parameters, download in GB, disk space in GB. XL-LEXEME's repository has only
 # the older .bin weights; transformers also saves a converted .safetensors copy.

@@ -42,11 +42,11 @@ fi
 echo ""
 echo "=== Setup complete ==="
 echo "To activate the environment:  source $VENV_DIR/bin/activate"
-echo "To launch the app:           streamlit run app/app.py"
+echo "To launch the app:           streamlit run semlens/app/app.py"
 
 # Optionally run the app
 if [ "$1" = "--run" ]; then
     echo ""
     echo "Launching SemLens ..."
-    streamlit run app/app.py
+    streamlit run semlens/app/app.py
 fi

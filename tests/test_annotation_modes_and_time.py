@@ -44,7 +44,7 @@ def fake_streamlit(monkeypatch, *modules, interaction='Click'):
 
 
 def test_store_replaces_one_sense_or_adds_several_and_keeps_ratings_only_when_graded(monkeypatch):
-    import app.annotation_store as store
+    import semlens.app.annotation_store as store
     fake_streamlit(monkeypatch, store)
     assert store.get_options() == {'multiple': False, 'graded': False, 'scale': 4, 'rating_entry': 'ask'}
     store.set_annotation(0, 'finance', 3)
@@ -74,8 +74,8 @@ def test_store_replaces_one_sense_or_adds_several_and_keeps_ratings_only_when_gr
 
 
 def test_clicks_toggle_and_lasso_adds_when_several_senses_are_allowed(monkeypatch):
-    import app.ui_annotations as ui
-    import app.annotation_store as store
+    import semlens.app.ui_annotations as ui
+    import semlens.app.annotation_store as store
     fake = fake_streamlit(monkeypatch, ui, store)
     store.set_option('multiple', True)
     lasso = {'selection_event': ('chart', 1), 'clicked_points': [2, 4]}
@@ -107,7 +107,7 @@ def small_data(corpora=('old', 'new'), per=3, times=None):
 
 
 def test_frequencies_count_each_sense_and_respect_a_rating_threshold():
-    from app.ui_annotations import mean_ratings, sense_frequencies
+    from semlens.app.ui_annotations import mean_ratings, sense_frequencies
     data = small_data()
     annotations = {0: {'finance': 4, 'social': 1}, 1: {'finance': 2}, 3: {'social': None}, 4: {'finance': 3}}
     counts = sense_frequencies(data, annotations, ['finance', 'social'], ['old', 'new'])
@@ -123,8 +123,8 @@ def test_frequencies_count_each_sense_and_respect_a_rating_threshold():
 @pytest.mark.parametrize('options', [{'multiple': True, 'graded': False}, {'multiple': False, 'graded': True},
                                      {'multiple': True, 'graded': True}])
 def test_export_and_import_round_trip_every_annotation_mode(monkeypatch, options):
-    import app.ui_annotations as ui
-    import app.annotation_store as store
+    import semlens.app.ui_annotations as ui
+    import semlens.app.annotation_store as store
     fake_streamlit(monkeypatch, ui, store)
     data = small_data()
     if options['multiple'] and options['graded']:
@@ -148,8 +148,8 @@ def test_export_and_import_round_trip_every_annotation_mode(monkeypatch, options
 
 
 def test_semicolon_senses_and_rating_column_import_from_a_hand_made_file(monkeypatch):
-    import app.ui_annotations as ui
-    import app.annotation_store as store
+    import semlens.app.ui_annotations as ui
+    import semlens.app.annotation_store as store
     fake_streamlit(monkeypatch, ui, store)
     data = small_data()
     table = pd.DataFrame([{'usage_id': data.usages[1].usage_id, 'sense': 'finance; social'},
@@ -252,7 +252,7 @@ def test_corpus_names_can_stand_for_times():
 # --- The app -------------------------------------------------------------------------------------
 
 def timed_app(blind=False):
-    at = AppTest.from_file('app/app.py', default_timeout=30).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=30).run()
     data = small_data(('old', 'new'), per=6, times=[1990, 1991, 1992, 1993, 1994, 1995, 2010, 2011, 2012, 2013, 2014, None])
     torch.manual_seed(1)
     for k, v in {'target_word_data': data, 'target_word': 'bank',
@@ -351,7 +351,7 @@ def test_switching_off_several_senses_asks_before_dropping_any():
 
 
 def test_example_data_loads_with_its_dates_as_times():
-    at = AppTest.from_file('app/app.py', default_timeout=60).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=60).run()
     source = widget(at, 'selectbox', 'Data source')
     source.set_value(next(o for o in source.options if o.startswith('Example'))).run()
     widget(at, 'button', 'Load the example').click().run()
@@ -361,7 +361,7 @@ def test_example_data_loads_with_its_dates_as_times():
 
 
 def test_list_edits_in_every_annotation_mode():
-    from app.ui_annotations import NO_SENSE, UNRATED, list_edits
+    from semlens.app.ui_annotations import NO_SENSE, UNRATED, list_edits
     text = {'Before': ['a', 'b'], 'Target': ['bank', 'bank'], 'After': ['c', 'd']}
     # One sense, ungraded.
     table = pd.DataFrame({'Sense': ['finance', NO_SENSE], **text}, index=[3, 7])
@@ -398,8 +398,8 @@ def test_list_shows_a_column_per_sense_when_several_senses_are_allowed():
 
 
 def test_typed_ratings_wait_for_the_rating_box(monkeypatch):
-    import app.ui_annotations as ui
-    import app.annotation_store as store
+    import semlens.app.ui_annotations as ui
+    import semlens.app.annotation_store as store
     fake = fake_streamlit(monkeypatch, ui, store, interaction='Lasso')
     store.set_option('graded', True)
     assert store.get_options()['rating_entry'] == 'ask'
@@ -473,7 +473,7 @@ def test_frequency_chart_stacks_shares_or_totals():
 
 
 def test_model_notes_explain_sources_and_rough_sizes(monkeypatch, tmp_path):
-    import app.ui_data as ui
+    import semlens.app.ui_data as ui
     assert ui.normalise_model_reference('https://huggingface.co/FacebookAI/xlm-roberta-base/tree/main') == 'FacebookAI/xlm-roberta-base'
     assert 'Hugging Face' in ui.MODEL_HELP and 'GitHub' in ui.MODEL_HELP and 'per billion parameters' in ui.MODEL_HELP
     assert '4.5 GB of disk space' in ui._model_size_note('pierluigic/xl-lexeme')
@@ -489,7 +489,7 @@ def test_model_notes_explain_sources_and_rough_sizes(monkeypatch, tmp_path):
 # --- Loading previous annotations -----------------------------------------------------------------
 
 def test_usages_are_found_by_id_then_position_then_sentence():
-    from app.ui_annotations import usage_finder
+    from semlens.app.ui_annotations import usage_finder
     data = load_from_sentences(['A bank and a bank.', 'The bank.', 'Another bank here.'], 'bank', ['old', 'old', 'new'])
     find = usage_finder(data)
     first, second, third, fourth = data.usages
@@ -503,8 +503,8 @@ def test_usages_are_found_by_id_then_position_then_sentence():
 
 
 def test_annotations_of_a_saved_analysis_load_onto_regrouped_usages(monkeypatch):
-    import app.ui_annotations as ui
-    import app.annotation_store as store
+    import semlens.app.ui_annotations as ui
+    import semlens.app.annotation_store as store
     fake_streamlit(monkeypatch, ui, store)
     saved = small_data(('1999-2003', '2004-2009'))
     embedded = embedded_usages_from_precomputed(saved, torch.randn(len(saved), 4))
@@ -535,10 +535,10 @@ def saved_analysis(folder, annotations):
 
 
 def test_annotation_tab_opens_a_saved_analysis_when_nothing_is_loaded(monkeypatch, tmp_path):
-    import app.ui_annotations as ui
+    import semlens.app.ui_annotations as ui
     monkeypatch.setattr(ui, 'STORAGE', tmp_path)
     saved_analysis(tmp_path, {0: 'finance', 7: 'social'})
-    at = AppTest.from_file('app/app.py', default_timeout=30).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=30).run()
     widget(at, 'button_group', 'Workspace').set_value('Annotation').run()
     assert not at.exception
     assert any('Annotation needs usages' in i.value for i in at.info)
@@ -552,7 +552,7 @@ def test_annotation_tab_opens_a_saved_analysis_when_nothing_is_loaded(monkeypatc
 
 
 def test_annotation_tab_loads_previous_annotations_onto_the_loaded_usages(monkeypatch, tmp_path):
-    import app.ui_annotations as ui
+    import semlens.app.ui_annotations as ui
     monkeypatch.setattr(ui, 'STORAGE', tmp_path)
     saved_analysis(tmp_path, {0: 'finance', 7: {'social': 2}})
     at, data = timed_app()
@@ -600,7 +600,7 @@ def test_each_usage_belongs_to_the_entry_it_matched_and_entries_can_be_merged():
 
 
 def word_app(group_by='corpus', words_shown=None, corpora_shown=None, annotations=None):
-    at = AppTest.from_file('app/app.py', default_timeout=30).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=30).run()
     data = word_data()
     torch.manual_seed(2)
     vectors = torch.randn(len(data), 6)
@@ -664,7 +664,7 @@ def test_showing_one_word_compares_it_across_corpora_and_hover_names_the_word():
 
 
 def test_clicks_and_frequencies_in_a_filtered_view_use_the_loaded_usages(monkeypatch):
-    import app.grouping as grouping
+    import semlens.app.grouping as grouping
     at, data = word_app(group_by='word', corpora_shown=['new'], annotations={3: {'finance': None}, 0: {'literal': None}})
     widget(at, 'button_group', 'Workspace').set_value('Annotation').run()
     assert not at.exception
@@ -679,7 +679,7 @@ def test_clicks_and_frequencies_in_a_filtered_view_use_the_loaded_usages(monkeyp
     fake = SimpleNamespace(session_state={'words_mode': 'words', 'word_mapping': {'bubbles': 'bubble'}, 'group_by': 'word',
                                           'corpora_shown': ['new'], 'corpus_order': ['old', 'new']})
     monkeypatch.setattr(grouping, 'st', fake)
-    import app.common as common
+    import semlens.app.common as common
     monkeypatch.setattr(common, 'st', fake)
     view = grouping.current_view(data)
     assert view.indices == [3, 4, 5, 6] and view.to_original([0, 3]) == [3, 6]
@@ -700,7 +700,7 @@ def test_blind_annotation_keeps_word_colours_but_hides_corpora():
 
 
 def test_words_by_corpus_and_words_over_time():
-    from app.ui_explore import word_change_series, words_by_corpus
+    from semlens.app.ui_explore import word_change_series, words_by_corpus
     from semlens.words import usage_words
     data = word_data()
     words, order = usage_words(data, {'bubbles': 'bubble'})
@@ -710,7 +710,7 @@ def test_words_by_corpus_and_words_over_time():
                                   ['p1', 'p1', 'p2', 'p2', 'p3', 'p3'], forms=['balloon'])
     pwords, porder = usage_words(periods)
     array = np.eye(6, dtype=np.float32) + 0.1
-    import app.ui_explore as ui
+    import semlens.app.ui_explore as ui
     fake = SimpleNamespace(session_state=SimpleNamespace(distance_metric='cosine', sampling_mode='balanced', sampling_repetitions=2, sampling_seed=1))
     import unittest.mock as mock
     with mock.patch.object(ui, 'st', fake):
@@ -731,7 +731,7 @@ def test_definitions_default_to_whole_sentences_for_different_words():
 
 
 def test_the_forms_question_and_word_table_appear_in_data_and_model():
-    at = AppTest.from_file('app/app.py', default_timeout=30).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=30).run()
     question = 'Are these forms of one word, or different words to compare?'
     assert not any(r.label == question for r in at.radio)
     next(t for t in at.text_input if t.label == 'Target word').set_value('bubble')
@@ -744,7 +744,7 @@ def test_the_forms_question_and_word_table_appear_in_data_and_model():
 
 
 def test_word_settings_are_saved_with_an_analysis(tmp_path):
-    from app.ui_data import SAVED_SETTINGS
+    from semlens.app.ui_data import SAVED_SETTINGS
     assert {'words_mode', 'word_mapping', 'group_by', 'words_shown', 'corpora_shown'} <= set(SAVED_SETTINGS)
     data = word_data()
     embedded = embedded_usages_from_precomputed(data, torch.randn(len(data), 4))
@@ -753,7 +753,7 @@ def test_word_settings_are_saved_with_an_analysis(tmp_path):
 
 
 def test_annotation_export_has_a_word_column_when_words_are_compared():
-    from app.ui_annotations import annotation_table
+    from semlens.app.ui_annotations import annotation_table
     from semlens.words import usage_words
     data = word_data()
     words, _ = usage_words(data, {'bubbles': 'bubble'})

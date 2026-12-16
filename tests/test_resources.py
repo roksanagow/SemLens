@@ -41,11 +41,11 @@ def test_estimates_for_embedding_and_comparing():
 
 
 def seeded(monkeypatch, resources, usages=8):
-    import app.costs as costs
+    import semlens.app.costs as costs
     monkeypatch.setattr(costs, 'system_resources', lambda path=None: resources)
     monkeypatch.setattr(costs, 'model_profile', lambda model_id: {'parameters': 560e6, 'hidden': 1024, 'layers': 24, 'downloaded': True,
                                                                   'download_bytes': 0.0, 'extra_disk_bytes': 0.0})
-    at = AppTest.from_file('app/app.py', default_timeout=30).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=30).run()
     data = load_from_sentences([f'The bank had example {i}.' for i in range(usages)], 'bank', ['a', 'b'] * (usages // 2))
     at.session_state['target_word_data'] = data
     at.session_state['corpus_order'] = data.corpus_labels
@@ -81,12 +81,12 @@ def test_embedding_needs_a_tick_when_large_and_is_blocked_when_it_would_freeze_t
 
 
 def test_comparisons_too_large_for_memory_are_not_computed(monkeypatch):
-    import app.costs as costs
-    import app.ui_explore as ui
+    import semlens.app.costs as costs
+    import semlens.app.ui_explore as ui
     monkeypatch.setattr(costs, 'system_resources', lambda path=None: Resources(total_memory=4 * GB, available_memory=2 * GB, free_disk=50 * GB))
     # Pretend each pair of usages takes far more memory, so a small test corpus is "too large".
     monkeypatch.setattr(ui, 'comparison_cost', lambda sizes, action: Cost(action, memory_bytes=10 * GB))
-    at = AppTest.from_file('app/app.py', default_timeout=30).run()
+    at = AppTest.from_file('semlens/app/app.py', default_timeout=30).run()
     data = load_from_sentences([f'The bank had example {i}.' for i in range(9)], 'bank', ['a', 'b', 'c'] * 3)
     for k, v in {'target_word_data': data, 'embedded_usages': embedded_usages_from_precomputed(data, torch.randn(9, 6)),
                  'corpus_order': data.corpus_labels, 'corpus_labels': data.corpus_labels, 'data_revision': 1}.items():
